@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>KitGully strict security policy test</title>
+<style>
+body{margin:0;font:15px/1.5 system-ui,Segoe UI,sans-serif;background:#0b0d1a;color:#e6e8f2;display:flex;justify-content:center;padding:28px}
+.card{width:880px;background:#141729;border:1px solid #2a2f4a;border-radius:18px;padding:28px 32px}
+h1{margin:0 0 4px;font-size:26px}.sub{color:#9aa0bd;margin:0 0 22px}
+.pass{display:inline-block;background:#10b98122;color:#34d399;border:1px solid #10b98155;border-radius:999px;padding:2px 12px;font-weight:700;font-size:13px}
+table{width:100%;border-collapse:collapse;margin:14px 0 22px}td,th{padding:9px 10px;border-bottom:1px solid #2a2f4a;text-align:left;vertical-align:top}th{color:#9aa0bd;font-weight:600;font-size:13px;width:250px}
+h2{font-size:18px;margin:18px 0 0}.big{font-size:30px;font-weight:800;color:#34d399}code{background:#0b0d1a;padding:1px 6px;border-radius:6px;font-size:13px}
+.foot{color:#9aa0bd;font-size:13px;margin-top:18px}
+</style></head><body><div class="card">
+<h1>KitGully strict security policy test</h1>
+<p class="sub">Test run on 4 Dec 2026. The site now blocks inline scripts and <code>eval</code> on every page (securityheaders.com A+, Mozilla Observatory A+ 125/100). This checks that no tool broke.</p>
+
+<h2>Every page <span class="pass">PASS</span></h2>
+<table>
+<tr><th>Pages opened</th><td>638: home, 5 info pages, 13 categories and all 619 tools</td></tr>
+<tr><th>Blocked by the security policy</th><td><span class="big">0</span></td></tr>
+<tr><th>JavaScript errors</th><td><span class="big">0</span></td></tr>
+</table>
+
+<h2>Riskiest tools <span class="pass">PASS</span></h2>
+<table>
+<tr><th>OCR / Image to Text</th><td>Read "KitGully OCR test" from an image correctly (WebAssembly and background workers still work)</td></tr>
+<tr><th>PDF engine</th><td>Created a PDF and read its text back ("Hello PDF")</td></tr>
+<tr><th>HTML/CSS/JS and JavaScript Playgrounds</th><td>Code runs and the console works. Inside the sandbox, network access and the site's storage are blocked.</td></tr>
+<tr><th>HEIC / HEIF Converter</th><td>Decoder loads and runs in its own sandbox (tested with a dummy file; no real iPhone photo was available)</td></tr>
+<tr><th>Theme, search and coffee buttons</th><td>Work without inline scripts</td></tr>
+</table>
+
+<p class="foot">How it works: code that must run freely (the playgrounds and the HEIC decoder) now runs in a separate sandboxed page with no access to KitGully's storage or the network, so the main site can use the strictest rules.</p>
+</div></body></html>

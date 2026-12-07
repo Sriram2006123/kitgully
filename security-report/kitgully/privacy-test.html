@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>KitGully privacy test</title>
+<style>
+body{margin:0;font:15px/1.5 system-ui,Segoe UI,sans-serif;background:#0b0d1a;color:#e6e8f2;display:flex;justify-content:center;padding:28px}
+.card{width:880px;background:#141729;border:1px solid #2a2f4a;border-radius:18px;padding:28px 32px}
+h1{margin:0 0 4px;font-size:26px}.sub{color:#9aa0bd;margin:0 0 22px}
+.pass{display:inline-block;background:#10b98122;color:#34d399;border:1px solid #10b98155;border-radius:999px;padding:2px 12px;font-weight:700;font-size:13px}
+table{width:100%;border-collapse:collapse;margin:14px 0 22px}td,th{padding:9px 10px;border-bottom:1px solid #2a2f4a;text-align:left;vertical-align:top}th{color:#9aa0bd;font-weight:600;font-size:13px;width:230px}
+h2{font-size:18px;margin:18px 0 0}.big{font-size:30px;font-weight:800;color:#34d399}code{background:#0b0d1a;padding:1px 6px;border-radius:6px;font-size:13px}
+.foot{color:#9aa0bd;font-size:13px;margin-top:18px}
+</style></head><body><div class="card">
+<h1>KitGully privacy test: do files leave the device?</h1>
+<p class="sub">Test run on 4 Dec 2026 on the live site <code>https://kitgully.pages.dev</code>. Every network request was recorded while the tools processed test files.</p>
+
+<h2>Test 1: Merge PDF <span class="pass">PASS</span></h2>
+<table>
+<tr><th>Input files</th><td>salary-slip.pdf (1,125 bytes), id-card-copy.pdf (889 bytes)</td></tr>
+<tr><th>Result</th><td>merged.pdf (1,360 bytes) created</td></tr>
+<tr><th>Requests sending data out</th><td><span class="big">0</span> &nbsp;(no POST, no upload, no beacon)</td></tr>
+<tr><th>Other requests during the task</th><td>1 download of KitGully's own PDF library: <code>/vendor/pdf-lib.min.js</code> (GET)</td></tr>
+</table>
+
+<h2>Test 2: Image Compressor <span class="pass">PASS</span></h2>
+<table>
+<tr><th>Input file</th><td>family-photo.png (1.40 MB)</td></tr>
+<tr><th>Result</th><td>family-photo-compressed.png: 1.40 MB → 396.3 KB (72% smaller)</td></tr>
+<tr><th>Requests sending data out</th><td><span class="big">0</span></td></tr>
+<tr><th>Other requests during the task</th><td>None at all</td></tr>
+</table>
+
+<h2>Whole page load</h2>
+<table>
+<tr><th>KitGully's own files</th><td>33 GET requests (HTML, CSS, JavaScript) from kitgully.pages.dev</td></tr>
+<tr><th>Outside services</th><td>Google Fonts only (the lettering). Google Translate was removed on 4 Dec 2026, so no other company's script runs on the page. Fonts never receive your files.</td></tr>
+<tr><th>Requests carrying user files</th><td><span class="big">0</span></td></tr>
+</table>
+
+<p class="foot">Method: fetch, XMLHttpRequest and sendBeacon were monitored in the page, and the browser's network log was read during each task. Anyone can repeat this: open a tool, press F12 → Network, then use the tool. You can also turn off Wi-Fi after the page loads; the tools still work.</p>
+</div></body></html>

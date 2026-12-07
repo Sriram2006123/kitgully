@@ -1,0 +1,9 @@
+{
+  "appId": "dev.pages.kitgully",
+  "appName": "KitGully",
+  "webDir": "www",
+  "backgroundColor": "#05060f",
+  "android": {
+    "allowMixedContent": false
+  }
+}

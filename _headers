@@ -1,0 +1,31 @@
+# Cloudflare Pages security headers (copied into toolbin-site by build.js).
+# Main site: scripts only from KitGully itself and jsDelivr (OCR library). No inline scripts, no eval.
+# img-src and connect-src allow https: because the API tester fetches any URL the user types and some
+# tools show remote images (YouTube thumbnails, link previews). Styles allow inline because tools set
+# colours and sizes in style attributes; fonts come from Google Fonts.
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: camera=(self), microphone=(self), display-capture=(self), geolocation=(self), fullscreen=(self), payment=(), usb=(), serial=(), hid=(), bluetooth=(), browsing-topics=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
+
+# Sandbox pages: the code playgrounds and the HEIC decoder (heic2any needs eval). The CSP "sandbox"
+# directive gives them an opaque origin even if opened directly, so they can never touch the main
+# site's storage. No network access except loading heic2any from jsDelivr.
+/sandbox/*
+  ! Content-Security-Policy
+  Content-Security-Policy: sandbox allow-scripts allow-modals; default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; worker-src blob:; frame-ancestors 'self'
+
+# LaTeX engine worker (vendor/siglum/worker.js). It downloads the TeX program (busytex.js) from
+# packages.siglum.org and runs it with importScripts(blob:), so the worker alone needs blob: scripts.
+# This only applies to the worker file; the main page keeps its strict policy.
+/vendor/siglum/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' https: blob: data:; worker-src 'self' blob:
+
+# App downloads
+/downloads/*
+  Content-Disposition: attachment

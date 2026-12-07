@@ -1,0 +1,58 @@
+{
+  "name": "kitgully",
+  "productName": "KitGully",
+  "version": "1.0.1",
+  "description": "KitGully: 619 free tools that run on your computer. Your files never leave your device.",
+  "author": "KitGully",
+  "main": "main.js",
+  "scripts": {
+    "copy-site": "node copy-site.js",
+    "start": "node copy-site.js && electron .",
+    "dist": "node copy-site.js && electron-builder --win"
+  },
+  "build": {
+    "appId": "dev.pages.kitgully",
+    "productName": "KitGully",
+    "copyright": "KitGully",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "package.json",
+      "site/**/*"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "KitGully",
+      "artifactName": "KitGully-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "KitGully-Portable-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}

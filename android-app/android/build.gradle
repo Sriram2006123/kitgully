@@ -1,0 +1,45 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+
+buildscript {
+    
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.4.1'
+        classpath 'com.google.gms:google-services:4.5.0'
+
+        // NOTE: Do not place your application dependencies here; they belong
+        // in the individual module build.gradle files
+    }
+}
+
+apply from: "variables.gradle"
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}
+
+// KitGully: plugins ask for a Java 21 toolchain; build with the installed JDK instead, still producing Java 21 bytecode.
+subprojects { sp ->
+    sp.afterEvaluate {
+        def jdk = JavaLanguageVersion.of(JavaVersion.current().majorVersion)
+        if (sp.extensions.findByName('kotlin') != null) {
+            sp.kotlin.jvmToolchain { languageVersion = jdk }
+            sp.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile).configureEach {
+                compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
+            }
+        }
+        sp.tasks.withType(JavaCompile).configureEach {
+            javaCompiler = sp.javaToolchains.compilerFor { languageVersion = jdk }
+        }
+    }
+}

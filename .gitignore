@@ -1,0 +1,31 @@
+# Secrets: NEVER commit these (Android signing key and its passwords)
+*.jks
+*.keystore
+keystore.properties
+
+# Dependencies and build output
+node_modules/
+toolbin-site/
+.wrangler/
+desktop/dist/
+desktop/site/
+android-app/www/
+android-app/android/build/
+android-app/android/app/build/
+android-app/android/.gradle/
+android-app/android/local.properties
+android-app/android/app/release/
+*.apk
+*.aab
+
+# App installers served by the site (too big for git; rebuilt from source)
+downloads/
+
+# Personal / local-only files
+resume/
+.claude/
+Code.gs
+latex-build/test.*
+latex-build/compile.*
+latex-build/save-server.cjs
+*.log

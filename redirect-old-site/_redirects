@@ -1,0 +1,4 @@
+# Old address (toolbin-8nd.pages.dev, Cloudflare project "toolbin") -> new site.
+# Deploy ONLY this folder to the old project:
+#   npx --yes wrangler@latest pages deploy redirect-old-site --project-name toolbin --branch main --commit-dirty=true
+/* https://kitgully.pages.dev/:splat 301
