@@ -46,7 +46,7 @@ const wa = (el, name) => el ? (el.getAttribute('w:' + name) ?? el.getAttribute(n
 const ra = (el, name) => el ? (el.getAttribute('r:' + name) ?? el.getAttribute(name)) : null;
 
 /* ---------- fonts, text cleaning, images ---------- */
-const MAPC = { ' ': ' ', ' ': ' ', ' ': ' ', '\t': '    ', '‑': '-', '−': '-', '­': '', '​': '', '‌': '', '‍': '', '﻿': '',
+const MAPC = { '₹': 'Rs.', ' ': ' ', ' ': ' ', ' ': ' ', '\t': '    ', '‑': '-', '−': '-', '­': '', '​': '', '‌': '', '‍': '', '﻿': '',
   '': '•', '': '•', '': '•', '': '>', '': '>', '': '•', '': '•', '●': '•', '▪': '•', '■': '•', '◦': 'o', '‣': '>', '⁃': '-', '✓': 'v', '✔': 'v', '➢': '>', '→': '->' };
 async function fontKit(pdf) {
   const { StandardFonts } = window.PDFLib, F = {}, names = { helv: ['Helvetica', 'HelveticaBold', 'HelveticaOblique', 'HelveticaBoldOblique'], times: ['TimesRoman', 'TimesRomanBold', 'TimesRomanItalic', 'TimesRomanBoldItalic'], cour: ['Courier', 'CourierBold', 'CourierOblique', 'CourierBoldOblique'] };
@@ -620,7 +620,7 @@ async function pptxToPdf(bytes, opts, progress) {
   if (!pdf.getPageCount()) throw new Error('This presentation has no slides.');
   return { bytes: await pdf.save(), pages: pdf.getPageCount(), bad: fk.stats.bad, skipped: notes.skipped };
 }
-TB.office = { unzip, docxToPdf, pptxToPdf };
+TB.office = { unzip, docxToPdf, pptxToPdf, kit: { rels, byType, k1, kids, deep, fontKit, embedImage, buildLines, drawLine, hex01, rgb2hsl, hsl2rgb, preview: (b, el, m) => preview(b, el, m) } };
 
 /* ---------- tool pages ---------- */
 async function preview(bytes, el, max = 8) {

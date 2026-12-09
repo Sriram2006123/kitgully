@@ -10,7 +10,7 @@ const CATS = [
     pop: ['image-converter', 'remove-background-color', 'social-media-image-resizer', 'meme-generator', 'add-watermark-to-image', 'image-color-picker', 'gif-maker', 'adjust-image'] },
   { id: 'pdf', name: 'PDF', color: 'var(--coral)', icon: 'pdf', blurb: 'Merge, split, convert, sign and edit PDFs. Your files never leave your device.', glyph: '¶',
     feat: ['merge-pdf', 'split-pdf', 'sign-pdf'],
-    pop: ['word-to-pdf', 'powerpoint-to-pdf', 'compress-pdf', 'pdf-to-images', 'images-to-pdf', 'rotate-pdf', 'organize-pdf', 'pdf-to-text'] },
+    pop: ['word-to-pdf', 'powerpoint-to-pdf', 'excel-to-pdf', 'compress-pdf', 'pdf-to-images', 'images-to-pdf', 'rotate-pdf', 'organize-pdf', 'pdf-to-text'] },
   { id: 'data', name: 'Data', color: 'var(--acid)', icon: 'db', blurb: 'Convert, clean and chart CSV, Excel, JSON and XML right in your browser.', glyph: '▤', feat: ['csv-to-json', 'excel-to-csv', 'chart-maker'], pop: ['json-to-csv', 'csv-to-excel', 'csv-viewer', 'pivot-table-generator', 'xml-to-json', 'csv-remove-duplicates', 'csv-merger', 'csv-to-markdown-table'] },
   { id: 'developer', name: 'Developer', color: 'var(--lavender)', icon: 'braces', blurb: 'Formatters, encoders, decoders, generators and references.', glyph: '{}',
     feat: ['regex-tester', 'diff-checker', 'jwt-decoder'],
