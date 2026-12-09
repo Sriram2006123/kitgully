@@ -864,6 +864,7 @@ html.in-app .get-app{display:none!important}
 .ivp-chip button{border:0;background:none;cursor:pointer;color:var(--ink-3);font-size:12px}
 .ivp-st{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11.5px;font-weight:700;color:#fff;background:#b45309}
 .ivp-st.s-paid{background:#15803d}.ivp-st.s-overdue{background:#dc2626}.ivp-st.s-partial{background:#2563eb}
+.ivp-st.s-open{background:#2563eb}.ivp-st.s-accepted{background:#15803d}.ivp-st.s-rejected{background:#dc2626}.ivp-st.s-expired{background:#b45309}
 .ivp-prev{position:sticky;top:calc(var(--header-height,60px) + 8px);min-width:0}
 .ivp-prevbar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--ink-3);margin-bottom:8px}
 .ivp-status{font-family:var(--font-mono);letter-spacing:0;font-size:12.5px;color:var(--ink-2)}

@@ -3,7 +3,7 @@
    PDF/print/CSV and backup. Everything stays in this browser (localStorage). */
 'use strict';
 (function () {
-const KEY = 'kg-invoice-pro';
+const KEYS = { invoice: 'kg-invoice-pro', quote: 'kg-quote-pro' };
 const esc = s => U.esc(s == null ? '' : s);
 const nl = s => esc(s).replace(/\n/g, '<br/>');
 const isoOf = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -66,6 +66,9 @@ const PRESETS = { none: [], gst: [['CGST', 9], ['SGST', 9]], igst: [['IGST', 18]
 const TERMS = [['0', 'Due on receipt'], ['7', 'Net 7'], ['15', 'Net 15'], ['30', 'Net 30'], ['45', 'Net 45'], ['60', 'Net 60'], ['90', 'Net 90'], ['custom', 'Custom due date']];
 const STAMPS = [['none', 'No stamp'], ['auto', 'Automatic (from balance and due date)'], ['paid', 'Paid'], ['unpaid', 'Unpaid'], ['overdue', 'Overdue'], ['partial', 'Partly paid']];
 const STAMP_TXT = { paid: 'Paid', unpaid: 'Unpaid', overdue: 'Overdue', partial: 'Partly paid' };
+const QSTAMPS = [['none', 'No stamp'], ['auto', 'Automatic (expires on the valid-until date)'], ['accepted', 'Accepted'], ['rejected', 'Declined'], ['expired', 'Expired']];
+const QSTAMP_TXT = { open: 'Open', accepted: 'Accepted', rejected: 'Declined', expired: 'Expired' };
+const QTERMS = [['7', 'Valid for 7 days'], ['15', 'Valid for 15 days'], ['30', 'Valid for 30 days'], ['45', 'Valid for 45 days'], ['60', 'Valid for 60 days'], ['90', 'Valid for 90 days'], ['custom', 'Custom date']];
 
 function calc(inv) {
   const d = digits(inv.currency || 'USD');
@@ -95,7 +98,8 @@ function calc(inv) {
   const paid = rnd(Math.max(0, +inv.paid || 0), d), balance = rnd(total - paid, d);
   return { d, lines, taxes, defRate, sub, invDisc, net: rnd(net, d), groups: gl, tax, ship, roundOff, total, paid, balance };
 }
-const statusOf = (inv, c) => c.total > 0 && c.balance <= 0 ? 'paid' : inv.due && inv.due < todayIso() ? 'overdue' : c.paid > 0 ? 'partial' : 'unpaid';
+const qStatus = inv => inv.stamp === 'auto' || !inv.stamp || inv.stamp === 'none' ? (inv.due && inv.due < todayIso() ? 'expired' : 'open') : inv.stamp;
+const statusOf = (inv, c, Q) => Q ? qStatus(inv) : c.total > 0 && c.balance <= 0 ? 'paid' : inv.due && inv.due < todayIso() ? 'overdue' : c.paid > 0 ? 'partial' : 'unpaid';
 const textOn = hex => { const m = /^#?([\da-f]{6})$/i.exec(hex || ''); if (!m) return '#fff'; const n = parseInt(m[1], 16), lum = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; return lum > 0.62 ? '#111827' : '#ffffff'; };
 
 /* ---------- payment QR ---------- */
@@ -150,7 +154,7 @@ const INV_CSS = `.kgi{width:794px;background:#fff;color:#1f2330;font:13px/1.45 "
 .kgi-notes p{margin:0 0 10px}
 .kgi-qr{display:flex;gap:12px;align-items:center;margin-top:4px;font-size:11.5px}
 .kgi-qr img{width:108px;height:108px;image-rendering:pixelated;flex:none}
-.kgi-sig{text-align:center;min-width:200px}
+.kgi-sig{text-align:center;min-width:200px}.kgi-foot{gap:20px}.s-open{color:#2563eb}.s-accepted{color:#15803d}.s-rejected{color:#dc2626}.s-expired{color:#b45309}
 .kgi-sig img{max-width:210px;max-height:72px;display:block;margin:0 auto 4px}
 .kgi-sig .ln{border-top:1px solid #9aa0b0;padding-top:4px;font-size:11.5px;color:#4b5060}
 .kgi-stamp{position:absolute;top:8px;left:52%;transform:translateX(-50%) rotate(-12deg);border:4px solid;border-radius:10px;padding:2px 16px;font-size:30px;font-weight:900;letter-spacing:.12em;opacity:.78;text-transform:uppercase;white-space:nowrap}
@@ -169,11 +173,11 @@ const INV_CSS = `.kgi{width:794px;background:#fff;color:#1f2330;font:13px/1.45 "
 .brk{break-inside:avoid}`;
 
 function invoiceHtml(S) {
-  const p = S.prof, inv = S.inv, c = calc(inv), L = inv.locale, C = inv.currency, m = v => money(v, C, L);
+  const p = S.prof, inv = S.inv, c = calc(inv), L = inv.locale, C = inv.currency, m = v => money(v, C, L), Q = S.kind === 'quote';
   const gst = inv.taxMode === 'gst' || inv.taxMode === 'igst';
   const showDisc = c.lines.some(l => l.disc), showTax = c.taxes.length > 0;
   const from = (p.from || '').split('\n'), term = TERMS.find(t => t[0] === inv.terms);
-  const meta = [['Invoice no.', inv.no], ['Date', fmtDate(inv.date, L)], inv.due ? ['Due date', fmtDate(inv.due, L)] : null, term && inv.terms !== 'custom' ? ['Terms', term[1]] : null, inv.po ? ['PO number', inv.po] : null, ...(inv.fields || []).filter(f => f.l || f.v).map(f => [f.l, f.v])].filter(Boolean);
+  const meta = [[Q ? 'Quote no.' : 'Invoice no.', inv.no], ['Date', fmtDate(inv.date, L)], inv.due ? [Q ? 'Valid until' : 'Due date', fmtDate(inv.due, L)] : null, !Q && term && inv.terms !== 'custom' ? ['Terms', term[1]] : null, inv.po ? [Q ? 'Reference' : 'PO number', inv.po] : null, ...(inv.fields || []).filter(f => f.l || f.v).map(f => [f.l, f.v])].filter(Boolean);
   const rows = c.lines.map((l, i) => `<tr class="brk"><td class="n">${i + 1}</td><td>${nl(l.it.d)}${l.it.code ? `<div class="sub">${gst ? 'HSN/SAC' : 'Code'}: ${esc(l.it.code)}</div>` : ''}</td><td class="r">${fmtNum(l.q, L)}${l.it.unit ? ' ' + esc(l.it.unit) : ''}</td><td class="r">${m(l.p)}</td>${showDisc ? `<td class="r">${l.disc ? fmtNum(l.disc, L) + '%' : '–'}</td>` : ''}${showTax ? `<td class="r">${fmtNum(l.rate, L)}%</td>` : ''}<td class="r">${m(l.gross)}</td></tr>`).join('');
   const tr = [['Subtotal', m(c.sub)]];
   if (c.invDisc) tr.push([`Discount${inv.discType !== 'amt' ? ` (${fmtNum(+inv.disc || 0, L)}%)` : ''}`, '−' + m(c.invDisc)]);
@@ -181,19 +185,19 @@ function invoiceHtml(S) {
   c.groups.forEach(g => tr.push([`${inv.incl ? 'Incl. ' : ''}${esc(g.n)} @ ${fmtNum(g.r, L)}%`, m(g.amt)]));
   if (c.ship) tr.push(['Shipping', m(c.ship)]);
   if (c.roundOff) tr.push(['Round off', (c.roundOff > 0 ? '+' : '−') + m(Math.abs(c.roundOff))]);
-  const qr = qrText(p, inv, c), qrImg = qr && qrUrl(qr.text);
-  const st = inv.stamp === 'auto' ? statusOf(inv, c) : inv.stamp;
+  const qr = !Q && qrText(p, inv, c), qrImg = qr && qrUrl(qr.text);
+  const st = Q ? qStatus(inv) : inv.stamp === 'auto' ? statusOf(inv, c) : inv.stamp, stTxt = Q ? (st === 'open' ? null : QSTAMP_TXT[st]) : STAMP_TXT[st];
   const notes = [inv.notes ? `<p>${nl(inv.notes)}</p>` : '', inv.bank ? `<div class="kgi-lbl">Payment details</div><p>${nl(inv.bank)}</p>` : ''].join('');
   return `<div class="kgi t-${esc(p.tpl)}" style="--c:${esc(p.color)};--ct:${textOn(p.color)}"><style>${INV_CSS}</style><div class="kgi-page">
 <header class="kgi-head brk"><div class="kgi-from">${p.logo ? `<img class="kgi-logo" src="${p.logo}" alt=""/>` : ''}<b>${esc(from[0])}</b>${from.length > 1 ? '<br/>' + nl(from.slice(1).join('\n')) : ''}${p.taxId ? `<div class="kgi-muted">${esc(p.taxLabel || 'Tax ID')}: ${esc(p.taxId)}</div>` : ''}</div>
 <div class="kgi-title"><h1>${esc(inv.title || 'Invoice')}</h1><table class="kgi-meta">${meta.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div></header>
-<section class="kgi-parties brk">${STAMP_TXT[st] ? `<div class="kgi-stamp s-${st}">${STAMP_TXT[st]}</div>` : ''}<div class="kgi-to"><div class="kgi-lbl">Bill to</div>${nl(inv.to)}${inv.toTax ? `<div class="kgi-muted">${esc(p.taxLabel || 'Tax ID')}: ${esc(inv.toTax)}</div>` : ''}</div>
-<div class="kgi-due"><div class="kgi-lbl">${c.paid ? 'Balance due' : 'Amount due'}</div><div class="v">${m(c.balance)}</div>${inv.due ? `<div class="kgi-muted">by ${fmtDate(inv.due, L)}</div>` : ''}</div></section>
+<section class="kgi-parties brk">${stTxt ? `<div class="kgi-stamp s-${st}">${stTxt}</div>` : ''}<div class="kgi-to"><div class="kgi-lbl">${Q ? 'Prepared for' : 'Bill to'}</div>${nl(inv.to)}${inv.toTax ? `<div class="kgi-muted">${esc(p.taxLabel || 'Tax ID')}: ${esc(inv.toTax)}</div>` : ''}</div>
+<div class="kgi-due"><div class="kgi-lbl">${Q ? 'Quotation total' : c.paid ? 'Balance due' : 'Amount due'}</div><div class="v">${m(Q ? c.total : c.balance)}</div>${inv.due ? `<div class="kgi-muted">${Q ? 'valid until' : 'by'} ${fmtDate(inv.due, L)}</div>` : ''}</div></section>
 <table class="kgi-items"><thead><tr><th class="n">#</th><th>Description</th><th class="r">Qty</th><th class="r">${inv.incl && showTax ? 'Rate (incl. tax)' : 'Rate'}</th>${showDisc ? '<th class="r">Disc.</th>' : ''}${showTax ? '<th class="r">Tax</th>' : ''}<th class="r">Amount</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="kgi-muted">No items yet</td></tr>'}</tbody></table>
 <section class="kgi-sum brk"><div class="kgi-words"><div class="kgi-lbl">Amount in words</div>${esc(amountWords(c.total, C))}</div>
-<table class="kgi-tot">${tr.map(r => `<tr><td class="kgi-muted">${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="grand"><td>Total</td><td>${m(c.total)}</td></tr>${c.paid ? `<tr><td class="kgi-muted">Amount paid</td><td>−${m(c.paid)}</td></tr><tr class="bal"><td>Balance due</td><td>${m(c.balance)}</td></tr>` : ''}</table></section>
+<table class="kgi-tot">${tr.map(r => `<tr><td class="kgi-muted">${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="grand"><td>Total</td><td>${m(c.total)}</td></tr>${c.paid && !Q ? `<tr><td class="kgi-muted">Amount paid</td><td>−${m(c.paid)}</td></tr><tr class="bal"><td>Balance due</td><td>${m(c.balance)}</td></tr>` : ''}</table></section>
 <section class="kgi-foot brk"><div class="kgi-notes">${notes}${qrImg ? `<div class="kgi-qr"><img src="${qrImg}" alt=""/><div>${qr.cap}</div></div>` : ''}</div>
-${p.sig || p.sigLabel ? `<div class="kgi-sig">${p.sig ? `<img src="${p.sig}" alt=""/>` : '<div style="height:56px"></div>'}<div class="ln">${esc(p.sigLabel || '')}</div></div>` : ''}</section>
+${Q ? '<div class="kgi-sig"><div style="height:56px"></div><div class="ln">Client acceptance (signature and date)</div></div>' : ''}${p.sig || p.sigLabel ? `<div class="kgi-sig">${p.sig ? `<img src="${p.sig}" alt=""/>` : '<div style="height:56px"></div>'}<div class="ln">${esc(p.sigLabel || '')}</div></div>` : ''}</section>
 </div></div>`;
 }
 
@@ -259,20 +263,23 @@ const defCur = Object.keys(CUR_LOC).find(c => CUR_LOC[c].toUpperCase().endsWith(
 const defLoc = CUR_LOC[defCur] || (LOCS.includes(nav) ? nav : 'en-US');
 const taxLabelFor = c => c === 'INR' ? 'GSTIN' : ['EUR', 'GBP', 'AED', 'SAR', 'ZAR', 'CHF', 'NOK', 'SEK', 'DKK', 'PLN'].includes(c) ? 'VAT No.' : c === 'AUD' ? 'ABN' : 'Tax ID';
 const modeFor = c => c === 'INR' ? 'gst' : ['EUR', 'GBP', 'AED', 'SAR', 'ZAR'].includes(c) ? 'vat' : 'none';
-function blankProf() {
-  return { from: 'Your Business Name\nStreet address\nCity, State, PIN\nPhone · email@example.com', taxLabel: taxLabelFor(defCur), taxId: '', logo: '', color: '#4f46e5', tpl: 'modern', prefix: 'INV-', next: 1, pad: 4, qr: defCur === 'INR' ? 'upi' : 'none', upi: '', payee: '', link: '', sig: '', sigLabel: 'Authorised Signatory', notes: 'Thank you for your business!', bank: '', currency: defCur, locale: defLoc, taxMode: modeFor(defCur), taxes: null };
+function blankProf(kind) {
+  const Q = kind === 'quote';
+  return { kind: kind || 'invoice', from: 'Your Business Name\nStreet address\nCity, State, PIN\nPhone · email@example.com', taxLabel: taxLabelFor(defCur), taxId: '', logo: '', color: '#4f46e5', tpl: 'modern', prefix: Q ? 'QT-' : 'INV-', next: 1, pad: 4, qr: !Q && defCur === 'INR' ? 'upi' : 'none', upi: '', payee: '', link: '', sig: '', sigLabel: 'Authorised Signatory', notes: Q ? 'Prices are valid until the date shown. 50% advance to start the work, balance on delivery.' : 'Thank you for your business!', bank: '', currency: defCur, locale: defLoc, taxMode: modeFor(defCur), taxes: null };
 }
 function blankInv(p, items) {
   const d = todayIso(), mode = p.taxMode || modeFor(p.currency);
-  return { id: uid(), title: mode === 'gst' || mode === 'igst' ? 'Tax Invoice' : 'Invoice', no: '', date: d, terms: '30', due: addDays(d, 30), po: '', to: '', toTax: '', fields: [], items: items || [{ d: '', code: '', q: 1, unit: '', p: '', disc: '', tax: '' }], taxMode: mode, taxes: p.taxes ? clone(p.taxes) : PRESETS[mode].map(([n, r]) => ({ n, r })), incl: false, disc: '', discType: '%', ship: '', paid: '', roundOff: false, notes: p.notes, bank: p.bank, stamp: 'none', currency: p.currency, locale: p.locale };
+  return { id: uid(), title: p.kind === 'quote' ? 'Quotation' : mode === 'gst' || mode === 'igst' ? 'Tax Invoice' : 'Invoice', no: '', date: d, terms: '30', due: addDays(d, 30), po: '', to: '', toTax: '', fields: [], items: items || [{ d: '', code: '', q: 1, unit: '', p: '', disc: '', tax: '' }], taxMode: mode, taxes: p.taxes ? clone(p.taxes) : PRESETS[mode].map(([n, r]) => ({ n, r })), incl: false, disc: '', discType: '%', ship: '', paid: '', roundOff: false, notes: p.notes, bank: p.bank, stamp: 'none', currency: p.currency, locale: p.locale };
 }
 const fmtNo = (p, n) => (p.prefix || '') + String(n).padStart(Math.max(1, +p.pad || 1), '0');
 function nextNo(S) { const used = new Set(S.saved.map(x => x.no)); let n = Math.max(1, +S.prof.next || 1); while (used.has(fmtNo(S.prof, n))) n++; S.prof.next = n; return fmtNo(S.prof, n); }
-function load() {
-  let S = null; try { S = JSON.parse(localStorage.getItem(KEY)); } catch { }
+function load(kind) {
+  const Q = kind === 'quote'; let S = null; try { S = JSON.parse(localStorage.getItem(KEYS[kind])); } catch { }
   if (!S || typeof S !== 'object' || !S.prof) {
-    S = { v: 1, prof: blankProf(), inv: null, saved: [], clients: [], items: [] };
-    let old = null; try { old = JSON.parse(localStorage.getItem('tb-invoice')); } catch { }
+    S = { v: 1, kind, prof: blankProf(kind), inv: null, saved: [], clients: [], items: [] };
+    if (Q) { let I = null; try { I = JSON.parse(localStorage.getItem(KEYS.invoice)); } catch { } // reuse the business details from the invoice tool
+      if (I && I.prof) for (const k of ['from', 'taxLabel', 'taxId', 'logo', 'color', 'tpl', 'sig', 'sigLabel', 'currency', 'locale', 'taxMode', 'taxes', 'bank']) if (I.prof[k] != null) S.prof[k] = I.prof[k]; }
+    let old = null; if (!Q) try { old = JSON.parse(localStorage.getItem('tb-invoice')); } catch { }
     S.inv = blankInv(S.prof);
     if (old && typeof old === 'object') { // bring over what the old basic generator saved
       if (old.from) S.prof.from = old.from; if (old.to) S.inv.to = old.to; if (old.notes) S.inv.notes = old.notes;
@@ -283,10 +290,11 @@ function load() {
     }
     S.inv.no = nextNo(S);
   }
-  S.prof = Object.assign(blankProf(), S.prof);
+  S.kind = kind; S.prof = Object.assign(blankProf(kind), S.prof, { kind });
   ['saved', 'clients', 'items'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
   if (!S.inv) { S.inv = blankInv(S.prof); S.inv.no = nextNo(S); }
   S.inv = Object.assign(blankInv(S.prof), S.inv);
+  if (Q && S.inv.terms === '0') S.inv.terms = '30';
   return S;
 }
 
@@ -294,13 +302,15 @@ function load() {
 const opt = (list, v) => list.map(o => { const [val, lab] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}"${String(val) === String(v) ? ' selected' : ''}>${esc(lab)}</option>`; }).join('');
 const COLS = ['#4f46e5', '#0f766e', '#2563eb', '#b91c1c', '#c2410c', '#7c3aed', '#be185d', '#111827'];
 
-TB.add({ name: 'Invoice Generator Pro', slug: 'invoice-generator', cat: 'business', icon: 'doc', pop: 1, tags: ['BUSINESS', 'PDF', 'GST'],
-  desc: 'Professional invoices with your logo, GST/VAT, UPI QR, signature and PDF export, saved in your browser',
+TB.invoiceKit = { esc, nl, money, fmtNum, fmtDate, amountWords, makePdf, fitCanvas, trimCanvas, inkOnly, CURS, CUR_LOC, LOCS, curName, locLabel, textOn, todayIso, uid, clone, rnd, digits, opt, COLS, INV_CSS, SIG_FONTS, defCur, defLoc };
+const mk = kind => Object.assign(kind === 'quote'
+  ? { name: 'Quotation Maker', slug: 'quotation-maker', cat: 'business', icon: 'doc', pop: 3, tags: ['BUSINESS', 'PDF', 'GST'], desc: 'Professional quotations and estimates with your logo, GST/VAT, validity date and PDF export, saved in your browser' }
+  : { name: 'Invoice Generator Pro', slug: 'invoice-generator', cat: 'business', icon: 'doc', pop: 1, tags: ['BUSINESS', 'PDF', 'GST'], desc: 'Professional invoices with your logo, GST/VAT, UPI QR, signature and PDF export, saved in your browser' }, {
   render(el) {
-    const S = load();
+    const Q = kind === 'quote', KEY = KEYS[kind], S = load(kind), W = Q ? { N: 'quotation', Ns: 'Quotations', st: QSTAMP_TXT, stamps: QSTAMPS, terms: QTERMS } : { N: 'invoice', Ns: 'Invoices', st: STAMP_TXT, stamps: STAMPS, terms: TERMS };
     el.innerHTML = `<div class="ivp">
 <div class="ivp-form" id="ivForm">
- <div class="ivp-bar"><button class="btn primary" data-a="pdf">Download PDF</button><button class="btn" data-a="print">Print</button><button class="btn" data-a="save">Save invoice</button><button class="btn" data-a="new">New invoice</button></div>
+ <div class="ivp-bar"><button class="btn primary" data-a="pdf">Download PDF</button><button class="btn" data-a="print">Print</button><button class="btn" data-a="save">Save ${W.N}</button><button class="btn" data-a="new">New ${W.N}</button>${Q ? '<button class="btn" data-a="toinv" title="Turn this quotation into an invoice">Make invoice</button>' : ''}</div>
  <details class="ivp-sec" open><summary>Your business</summary><div class="ivp-body">
   <div class="ivp-logo"><div class="ivp-logo-box" id="ivLogoBox"></div><label class="btn sm">Upload logo<input type="file" accept="image/*" id="ivLogo" hidden></label><button class="btn sm" data-a="logo-x">Remove</button></div>
   <label class="field"><span>NAME AND ADDRESS (first line is your business name)</span><textarea class="inp" rows="4" data-p="from"></textarea></label>
@@ -309,16 +319,16 @@ TB.add({ name: 'Invoice Generator Pro', slug: 'invoice-generator', cat: 'busines
   <div class="field"><span>TEMPLATE</span><div class="ivp-seg" id="ivTpl"><button type="button" data-tpl="modern">Modern</button><button type="button" data-tpl="classic">Classic</button><button type="button" data-tpl="minimal">Minimal</button></div></div>
   <div class="field"><span>BRAND COLOUR</span><div class="ivp-cols">${COLS.map(c => `<button type="button" class="ivp-col" data-col="${c}" style="background:${c}" title="${c}"></button>`).join('')}<input type="color" data-p="color" title="Any colour"></div></div>
  </div></details>
- <details class="ivp-sec" open><summary>Invoice details</summary><div class="ivp-body">
-  <div class="ivp-g3"><label class="field"><span>TITLE</span><input class="inp" data-i="title" list="ivTitles"></label><label class="field"><span>INVOICE NO.</span><div class="ivp-in"><input class="inp mono" data-i="no"><button class="btn sm" data-a="renum" title="Use the next number">↻</button></div></label><label class="field"><span>PO NUMBER</span><input class="inp" data-i="po" placeholder="optional"></label></div>
-  <datalist id="ivTitles"><option value="Invoice"><option value="Tax Invoice"><option value="Proforma Invoice"><option value="Bill of Supply"><option value="Quotation"><option value="Receipt"></datalist>
-  <div class="ivp-g3"><label class="field"><span>INVOICE DATE</span><input class="inp" type="date" data-i="date"></label><label class="field"><span>PAYMENT TERMS</span><select class="inp" data-i="terms">${opt(TERMS)}</select></label><label class="field"><span>DUE DATE</span><input class="inp" type="date" data-i="due"></label></div>
+ <details class="ivp-sec" open><summary>${Q ? 'Quotation' : 'Invoice'} details</summary><div class="ivp-body">
+  <div class="ivp-g3"><label class="field"><span>TITLE</span><input class="inp" data-i="title" list="ivTitles"></label><label class="field"><span>${Q ? 'QUOTE NO.' : 'INVOICE NO.'}</span><div class="ivp-in"><input class="inp mono" data-i="no"><button class="btn sm" data-a="renum" title="Use the next number">↻</button></div></label><label class="field"><span>${Q ? 'REFERENCE' : 'PO NUMBER'}</span><input class="inp" data-i="po" placeholder="optional"></label></div>
+  <datalist id="ivTitles">${Q ? '<option value="Quotation"><option value="Estimate"><option value="Proposal"><option value="Price List"><option value="Proforma Invoice">' : '<option value="Invoice"><option value="Tax Invoice"><option value="Proforma Invoice"><option value="Bill of Supply"><option value="Quotation"><option value="Receipt">'}</datalist>
+  <div class="ivp-g3"><label class="field"><span>${Q ? 'QUOTE DATE' : 'INVOICE DATE'}</span><input class="inp" type="date" data-i="date"></label><label class="field"><span>${Q ? 'VALIDITY' : 'PAYMENT TERMS'}</span><select class="inp" data-i="terms">${opt(W.terms)}</select></label><label class="field"><span>${Q ? 'VALID UNTIL' : 'DUE DATE'}</span><input class="inp" type="date" data-i="due"></label></div>
   <div class="ivp-g2"><label class="field"><span>CURRENCY (${CURS.length})</span><select class="inp" data-i="currency">${CURS.map(c => `<option value="${c}">${c} · ${esc(curName(c))}</option>`).join('')}</select></label><label class="field"><span>NUMBER AND DATE FORMAT</span><select class="inp" data-i="locale">${LOCS.map(l => `<option value="${l}">${esc(locLabel(l))}</option>`).join('')}</select></label></div>
   <div class="ivp-g3"><label class="field"><span>NUMBER PREFIX</span><input class="inp mono" data-p="prefix"></label><label class="field"><span>NEXT NUMBER</span><input class="inp" type="number" min="1" data-p="next"></label><label class="field"><span>DIGITS</span><input class="inp" type="number" min="1" max="8" data-p="pad"></label></div>
   <div class="ivp-sub">Custom fields <span class="note">e.g. Place of supply, Vehicle no., Project</span></div>
   <div id="ivFields" class="ivp-list"></div><button class="btn sm" data-a="field-add">+ Add field</button>
  </div></details>
- <details class="ivp-sec" open><summary>Bill to</summary><div class="ivp-body">
+ <details class="ivp-sec" open><summary>${Q ? 'Prepared for' : 'Bill to'}</summary><div class="ivp-body">
   <div class="ivp-in"><select class="inp" id="ivClient"></select><button class="btn sm" data-a="client-save">Save client</button><button class="btn sm" data-a="client-del" title="Delete the selected saved client">✕</button></div>
   <label class="field"><span>CLIENT NAME AND ADDRESS</span><textarea class="inp" rows="3" data-i="to" placeholder="Client name&#10;Address"></textarea></label>
   <label class="field"><span>CLIENT TAX ID (optional)</span><input class="inp mono" data-i="toTax"></label>
@@ -328,13 +338,13 @@ TB.add({ name: 'Invoice Generator Pro', slug: 'invoice-generator', cat: 'busines
   <div class="ivp-in"><button class="btn sm" data-a="item-add">+ Add line</button><select class="inp" id="ivCat"></select></div>
   <datalist id="ivUnits"><option value="hrs"><option value="days"><option value="pcs"><option value="nos"><option value="kg"><option value="months"><option value="m"><option value="sq ft"></datalist>
  </div></details>
- <details class="ivp-sec" open><summary>Tax, discount and payments</summary><div class="ivp-body">
+ <details class="ivp-sec" open><summary>${Q ? 'Tax and discount' : 'Tax, discount and payments'}</summary><div class="ivp-body">
   <label class="field"><span>TAX</span><select class="inp" data-i="taxMode">${opt(MODES)}</select></label>
   <div id="ivTaxBox"><div id="ivTaxes" class="ivp-list"></div><div class="ivp-in"><button class="btn sm" data-a="tax-add">+ Add tax</button><label class="ivp-chk"><input type="checkbox" data-i="incl"> Prices include tax</label></div>
   <p class="note" style="margin:4px 0 0">Each line uses these rates unless you type its own Tax % (0 = exempt). GST rates split into CGST and SGST halves automatically.</p></div>
-  <div class="ivp-g3"><label class="field"><span>DISCOUNT</span><div class="ivp-in"><input class="inp" type="number" step="any" min="0" data-i="disc" placeholder="0"><select class="inp" data-i="discType" style="width:auto"><option value="%">%</option><option value="amt">amount</option></select></div></label><label class="field"><span>SHIPPING</span><input class="inp" type="number" step="any" min="0" data-i="ship" placeholder="0"></label><label class="field"><span>AMOUNT PAID</span><input class="inp" type="number" step="any" min="0" data-i="paid" placeholder="0"></label></div>
+  <div class="ivp-g3"><label class="field"><span>DISCOUNT</span><div class="ivp-in"><input class="inp" type="number" step="any" min="0" data-i="disc" placeholder="0"><select class="inp" data-i="discType" style="width:auto"><option value="%">%</option><option value="amt">amount</option></select></div></label><label class="field"><span>SHIPPING</span><input class="inp" type="number" step="any" min="0" data-i="ship" placeholder="0"></label>${Q ? '' : '<label class="field"><span>AMOUNT PAID</span><input class="inp" type="number" step="any" min="0" data-i="paid" placeholder="0"></label>'}</div>
   <label class="ivp-chk"><input type="checkbox" data-i="roundOff"> Round the total to a whole number</label>
-  <div class="ivp-g2"><label class="field"><span>PAYMENT QR CODE</span><select class="inp" data-p="qr"><option value="none">None</option><option value="upi">UPI (amount filled in)</option><option value="link">Any payment link</option></select></label><label class="field"><span>STATUS STAMP</span><select class="inp" data-i="stamp">${opt(STAMPS)}</select></label></div>
+  <div class="ivp-g2">${Q ? '' : '<label class="field"><span>PAYMENT QR CODE</span><select class="inp" data-p="qr"><option value="none">None</option><option value="upi">UPI (amount filled in)</option><option value="link">Any payment link</option></select></label>'}<label class="field"><span>STATUS STAMP</span><select class="inp" data-i="stamp">${opt(W.stamps)}</select></label></div>
   <div class="ivp-g2" data-show="upi"><label class="field"><span>YOUR UPI ID</span><input class="inp mono" data-p="upi" placeholder="name@okbank"></label><label class="field"><span>PAYEE NAME</span><input class="inp" data-p="payee" placeholder="defaults to business name"></label></div>
   <label class="field" data-show="link"><span>PAYMENT LINK (Stripe, PayPal, Razorpay…)</span><input class="inp" data-p="link" placeholder="https://"></label>
   <p class="note err" id="ivQrWarn" hidden></p>
@@ -349,10 +359,10 @@ TB.add({ name: 'Invoice Generator Pro', slug: 'invoice-generator', cat: 'busines
   <div class="ivp-sigprev" id="ivSigPrev"></div>
   <div class="ivp-in"><label class="field" style="flex:1"><span>TEXT UNDER SIGNATURE</span><input class="inp" data-p="sigLabel"></label><button class="btn sm" data-a="sig-x">Remove signature</button></div>
  </div></details>
- <details class="ivp-sec" id="ivSavedSec"><summary>Saved invoices (<span id="ivSavedN">0</span>), items and backup</summary><div class="ivp-body">
+ <details class="ivp-sec" id="ivSavedSec"><summary>Saved ${W.N}s (<span id="ivSavedN">0</span>), items and backup</summary><div class="ivp-body">
   <div id="ivSaved"></div>
   <div class="ivp-sub">Saved items</div><div id="ivCatList"></div>
-  <div class="ivp-in" style="flex-wrap:wrap"><button class="btn sm" data-a="csv">Invoices CSV</button><button class="btn sm" data-a="csv-lines">Line items CSV</button><button class="btn sm" data-a="backup">Backup (JSON)</button><label class="btn sm">Restore<input type="file" accept=".json,application/json" id="ivRestore" hidden></label></div>
+  <div class="ivp-in" style="flex-wrap:wrap"><button class="btn sm" data-a="csv">${W.Ns} CSV</button><button class="btn sm" data-a="csv-lines">Line items CSV</button><button class="btn sm" data-a="backup">Backup (JSON)</button><label class="btn sm">Restore<input type="file" accept=".json,application/json" id="ivRestore" hidden></label></div>
   <p class="note">Everything is stored in this browser only. Make a backup before clearing browser data or to move to another device.</p>
  </div></details>
 </div>
@@ -391,7 +401,7 @@ ${mini(gst ? 'HSN/SAC' : 'Code / SKU', `<input class="inp mono" data-k="code" pl
     }
     function drawSaved() {
       $('#ivSavedN').textContent = S.saved.length;
-      $('#ivSaved').innerHTML = S.saved.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>No.</th><th>Client</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>${S.saved.map((x, i) => { const c = calc(x), st = statusOf(x, c); return `<tr><td class="mono">${esc(x.no)}</td><td>${esc((x.to || '').split('\n')[0])}</td><td>${esc(x.date)}</td><td>${esc(money(c.total, x.currency, x.locale))}</td><td><span class="ivp-st s-${st}">${STAMP_TXT[st]}</span></td><td style="white-space:nowrap"><button class="btn sm" data-a="open" data-n="${i}">Open</button> <button class="btn sm" data-a="dup" data-n="${i}" title="Copy into a new invoice">Copy</button> <button class="btn sm" data-a="del" data-n="${i}" title="Delete">✕</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note" style="margin:0">No saved invoices yet. Press Save invoice to keep one here.</p>';
+      $('#ivSaved').innerHTML = S.saved.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>No.</th><th>Client</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>${S.saved.map((x, i) => { const c = calc(x), st = statusOf(x, c, Q); return `<tr><td class="mono">${esc(x.no)}</td><td>${esc((x.to || '').split('\n')[0])}</td><td>${esc(x.date)}</td><td>${esc(money(c.total, x.currency, x.locale))}</td><td><span class="ivp-st s-${st}">${W.st[st]}</span></td><td style="white-space:nowrap"><button class="btn sm" data-a="open" data-n="${i}">Open</button> <button class="btn sm" data-a="dup" data-n="${i}" title="Copy into a new ${W.N}">Copy</button> <button class="btn sm" data-a="del" data-n="${i}" title="Delete">✕</button></td></tr>`; }).join('')}</tbody></table></div>` : `<p class="note" style="margin:0">No saved ${W.N}s yet. Press Save ${W.N} to keep one here.</p>`;
     }
     const logoBox = () => { $('#ivLogoBox').innerHTML = S.prof.logo ? `<img src="${S.prof.logo}" alt="Logo">` : '<span>No logo</span>'; };
     const sigPrev = () => { $('#ivSigPrev').innerHTML = S.prof.sig ? `<img src="${S.prof.sig}" alt="Signature">` : '<span class="note" style="margin:0">No signature yet</span>'; };
@@ -420,8 +430,8 @@ ${mini(gst ? 'HSN/SAC' : 'Code / SKU', `<input class="inp mono" data-k="code" pl
         else if (S.prof.qr === 'upi' && S.prof.upi && !/^[\w.\-]{2,256}@[a-zA-Z][\w.\-]{1,64}$/.test(S.prof.upi.trim())) { w.hidden = false; w.textContent = 'That does not look like a UPI ID (it should be like name@bank).'; }
         $$('#ivTpl [data-tpl]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tpl === S.prof.tpl));
         $$('[data-col]').forEach(b => b.classList.toggle('on', b.dataset.col.toLowerCase() === String(S.prof.color).toLowerCase()));
-        const st = statusOf(S.inv, c), days = S.inv.due ? Math.round((new Date(S.inv.due + 'T00:00:00') - new Date(todayIso() + 'T00:00:00')) / 864e5) : null;
-        $('#ivStatus').innerHTML = `<span class="ivp-st s-${st}">${STAMP_TXT[st]}</span> ${money(c.balance, C, L)} ${st === 'paid' ? '' : days == null ? '' : days < 0 ? `· ${-days} day${days === -1 ? '' : 's'} late` : days === 0 ? '· due today' : `· due in ${days} day${days === 1 ? '' : 's'}`}`;
+        const st = statusOf(S.inv, c, Q), days = S.inv.due ? Math.round((new Date(S.inv.due + 'T00:00:00') - new Date(todayIso() + 'T00:00:00')) / 864e5) : null;
+        $('#ivStatus').innerHTML = `<span class="ivp-st s-${st}">${W.st[st]}</span> ${money(Q ? c.total : c.balance, C, L)} ${st === 'paid' || days == null ? '' : Q ? (days < 0 ? `· expired ${-days} day${days === -1 ? '' : 's'} ago` : days === 0 ? '· expires today' : `· valid for ${days} more day${days === 1 ? '' : 's'}`) : days < 0 ? `· ${-days} day${days === -1 ? '' : 's'} late` : days === 0 ? '· due today' : `· due in ${days} day${days === 1 ? '' : 's'}`}`;
       }, 16);
       persist();
     }
@@ -464,9 +474,9 @@ ${mini(gst ? 'HSN/SAC' : 'Code / SKU', `<input class="inp mono" data-k="code" pl
         if (t.id === 'ivSigFile' && t.files[0]) { const c = inkOnly(fitCanvas(await loadImg(t.files[0]), 700, 240)); S.prof.sig = trimCanvas(c) || c.toDataURL('image/png'); sigPrev(); refresh(); }
         if (t.id === 'ivRestore' && t.files[0]) {
           const d = JSON.parse(await U.readFile(t.files[0]));
-          if (!d || !d.prof || !Array.isArray(d.saved)) throw new Error('That is not a KitGully invoice backup');
-          if (!confirm(`Replace everything here with this backup (${d.saved.length} saved invoices)?`)) return;
-          localStorage.setItem(KEY, JSON.stringify(d)); Object.assign(S, load()); fill(); toast('Backup restored');
+          if (!d || !d.prof || !Array.isArray(d.saved) || (d.kind || 'invoice') !== kind) throw new Error(`That is not a KitGully ${W.N} backup`);
+          if (!confirm(`Replace everything here with this backup (${d.saved.length} saved ${W.N}s)?`)) return;
+          localStorage.setItem(KEY, JSON.stringify(d)); Object.assign(S, load(kind)); fill(); toast('Backup restored');
         }
         if (t.id === 'ivClient' && t.value !== '') { const c = S.clients[+t.value]; S.inv.to = c.to; S.inv.toTax = c.toTax || ''; $('[data-i=to]').value = S.inv.to; $('[data-i=toTax]').value = S.inv.toTax; refresh(); }
         if (t.id === 'ivCat' && t.value !== '') { const c = S.items[+t.value]; const its = S.inv.items, rec = { d: c.d, code: c.code || '', q: 1, unit: c.unit || '', p: c.p, disc: '', tax: c.tax ?? '' }, last = its[its.length - 1]; if (last && !last.d && !(+last.p)) its[its.length - 1] = rec; else its.push(rec); t.value = ''; drawItems(); refresh(); }
@@ -497,20 +507,20 @@ ${mini(gst ? 'HSN/SAC' : 'Code / SKU', `<input class="inp mono" data-k="code" pl
       btn.disabled = true; const old = btn.textContent; btn.textContent = 'Making PDF…';
       try {
         await new Promise(r => setTimeout(r, 60));
-        const bytes = await makePdf($('#ivDoc').firstElementChild, `${S.inv.title || 'Invoice'} ${S.inv.no}`);
-        U.download(TB.slugify(S.inv.no || 'invoice') + '.pdf', new Blob([bytes], { type: 'application/pdf' }));
+        const bytes = await makePdf($('#ivDoc').firstElementChild, `${S.inv.title || (Q ? 'Quotation' : 'Invoice')} ${S.inv.no}`);
+        U.download(TB.slugify(S.inv.no || W.N) + '.pdf', new Blob([bytes], { type: 'application/pdf' }));
       } catch (err) { console.warn(err); toast('This browser cannot build the PDF directly. Opening Print: choose "Save as PDF".'); doPrint(); }
       btn.disabled = false; btn.textContent = old;
     }
     function doPrint() {
       const w = window.open('', '_blank');
       if (!w) { toast('Allow pop-ups to print, or use Download PDF'); return; }
-      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc((S.inv.title || 'Invoice') + ' ' + S.inv.no)}</title><style>@page{size:A4;margin:0}html,body{margin:0;background:#fff}.kgi-page{min-height:0!important}</style></head><body>${invoiceHtml(S)}</body></html>`);
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc((S.inv.title || (Q ? 'Quotation' : 'Invoice')) + ' ' + S.inv.no)}</title><style>@page{size:A4;margin:0}html,body{margin:0;background:#fff}.kgi-page{min-height:0!important}</style></head><body>${invoiceHtml(S)}</body></html>`);
       w.document.close(); setTimeout(() => { w.focus(); w.print(); }, 350);
     }
     function saveInv(quiet) {
       const i = S.saved.findIndex(x => x.id === S.inv.id), dupNo = S.saved.findIndex(x => x.no === S.inv.no && x.id !== S.inv.id);
-      if (dupNo >= 0 && !confirm(`Invoice ${S.inv.no} is already saved. Save another one with the same number?`)) return false;
+      if (dupNo >= 0 && !confirm(`${Q ? 'Quotation' : 'Invoice'} ${S.inv.no} is already saved. Save another one with the same number?`)) return false;
       const copy = clone(S.inv); copy.savedAt = Date.now();
       if (i >= 0) S.saved[i] = copy; else S.saved.unshift(copy);
       if (S.inv.no === fmtNo(S.prof, S.prof.next)) { S.prof.next = +S.prof.next + 1; $('[data-p=next]').value = S.prof.next; }
@@ -535,7 +545,7 @@ ${mini(gst ? 'HSN/SAC' : 'Code / SKU', `<input class="inp mono" data-k="code" pl
         case 'pdf': return doPdf(b);
         case 'print': return doPrint();
         case 'save': return saveInv();
-        case 'new': if (!isSaved() && S.inv.items.some(i => i.d || +i.p) && !confirm('Start a new invoice? This one is not saved (press Cancel, then Save invoice to keep it).')) return; return newInv();
+        case 'new': if (!isSaved() && S.inv.items.some(i => i.d || +i.p) && !confirm(`Start a new ${W.N}? This one is not saved (press Cancel, then Save ${W.N} to keep it).`)) return; return newInv();
         case 'renum': S.inv.no = nextNo(S); $('[data-i=no]').value = S.inv.no; $('[data-p=next]').value = S.prof.next; break;
         case 'logo-x': S.prof.logo = ''; logoBox(); break;
         case 'field-add': S.inv.fields.push({ l: '', v: '' }); drawFields(); $('#ivFields').lastElementChild.querySelector('input').focus(); break;
@@ -550,21 +560,29 @@ ${mini(gst ? 'HSN/SAC' : 'Code / SKU', `<input class="inp mono" data-k="code" pl
         case 'client-del': { const v = $('#ivClient').value; if (v === '') return toast('Pick a saved client to delete'); S.clients.splice(+v, 1); drawPickers(); persist(); return; }
         case 'open': S.inv = Object.assign(blankInv(S.prof), clone(S.saved[n])); fill(); el.querySelector('.ivp-form').scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
         case 'dup': return newInv(S.saved[n]);
-        case 'del': if (!confirm(`Delete saved invoice ${S.saved[n].no}? This cannot be undone.`)) return; S.saved.splice(n, 1); drawSaved(); persist(); return;
+        case 'toinv': {
+          if (!S.inv.items.some(i => i.d || +i.p)) return toast('Add at least one item first');
+          saveInv(true); const I = load('invoice'), d = todayIso(), q = clone(S.inv), gstMode = q.taxMode === 'gst' || q.taxMode === 'igst';
+          I.inv = Object.assign(blankInv(I.prof), q, { id: uid(), title: gstMode ? 'Tax Invoice' : 'Invoice', date: d, terms: '30', due: addDays(d, 30), paid: '', stamp: 'none', notes: I.prof.notes || '', bank: I.prof.bank || q.bank || '', no: '' });
+          I.inv.no = nextNo(I); try { localStorage.setItem(KEYS.invoice, JSON.stringify(I)); } catch { return toast('Browser storage is full'); }
+          toast('Opening the invoice…'); location.hash = '#/t/invoice-generator'; return;
+        }
+        case 'del': if (!confirm(`Delete saved ${W.N} ${S.saved[n].no}? This cannot be undone.`)) return; S.saved.splice(n, 1); drawSaved(); persist(); return;
         case 'pad-clear': px.clearRect(0, 0, pad.width, pad.height); S.prof.sig = ''; sigPrev(); break;
         case 'sig-x': px.clearRect(0, 0, pad.width, pad.height); S.prof.sig = ''; $('#ivSigText').value = ''; sigPrev(); break;
         case 'csv': case 'csv-lines': {
           const src = S.saved.length ? S.saved : [S.inv], rows = [];
           if (a === 'csv') {
-            rows.push(['Invoice no', 'Date', 'Due date', 'Client', 'Client tax ID', 'Currency', 'Subtotal', 'Discount', 'Tax', 'Shipping', 'Total', 'Paid', 'Balance', 'Status']);
-            src.forEach(x => { const c = calc(x); rows.push([x.no, x.date, x.due, (x.to || '').split('\n')[0], x.toTax, x.currency, csvMoney(c.sub, c.d), csvMoney(c.invDisc, c.d), csvMoney(c.tax, c.d), csvMoney(c.ship, c.d), csvMoney(c.total, c.d), csvMoney(c.paid, c.d), csvMoney(c.balance, c.d), STAMP_TXT[statusOf(x, c)]]); });
+            rows.push([Q ? 'Quote no' : 'Invoice no', 'Date', Q ? 'Valid until' : 'Due date', 'Client', 'Client tax ID', 'Currency', 'Subtotal', 'Discount', 'Tax', 'Shipping', 'Total', 'Paid', 'Balance', 'Status']);
+            src.forEach(x => { const c = calc(x); rows.push([x.no, x.date, x.due, (x.to || '').split('\n')[0], x.toTax, x.currency, csvMoney(c.sub, c.d), csvMoney(c.invDisc, c.d), csvMoney(c.tax, c.d), csvMoney(c.ship, c.d), csvMoney(c.total, c.d), csvMoney(c.paid, c.d), csvMoney(c.balance, c.d), W.st[statusOf(x, c, Q)]]); });
+            if (Q) rows.forEach((r, i) => rows[i] = r.filter((_, j) => j !== 11 && j !== 12));
           } else {
-            rows.push(['Invoice no', 'Date', 'Client', 'Description', 'Code', 'Qty', 'Unit', 'Price', 'Discount %', 'Tax %', 'Amount', 'Currency']);
+            rows.push([Q ? 'Quote no' : 'Invoice no', 'Date', 'Client', 'Description', 'Code', 'Qty', 'Unit', 'Price', 'Discount %', 'Tax %', 'Amount', 'Currency']);
             src.forEach(x => { const c = calc(x); c.lines.forEach(l => rows.push([x.no, x.date, (x.to || '').split('\n')[0], l.it.d, l.it.code, l.q, l.it.unit, l.p, l.disc, l.rate, csvMoney(l.gross, c.d), x.currency])); });
           }
-          U.download(a === 'csv' ? 'invoices.csv' : 'invoice-lines.csv', '﻿' + U.toCSV(rows), 'text/csv'); return;
+          U.download(a === 'csv' ? W.N + 's.csv' : W.N + '-lines.csv', '﻿' + U.toCSV(rows), 'text/csv'); return;
         }
-        case 'backup': U.download(`kitgully-invoices-${todayIso()}.json`, JSON.stringify(Object.assign({ app: 'KitGully Invoice Generator', exported: new Date().toISOString() }, S), null, 1), 'application/json'); return;
+        case 'backup': U.download(`kitgully-${W.N}s-${todayIso()}.json`, JSON.stringify(Object.assign({ app: 'KitGully ' + (Q ? 'Quotation Maker' : 'Invoice Generator'), exported: new Date().toISOString() }, S), null, 1), 'application/json'); return;
         default: return;
       }
       refresh();
@@ -572,4 +590,5 @@ ${mini(gst ? 'HSN/SAC' : 'Code / SKU', `<input class="inp mono" data-k="code" pl
 
     fill();
   } });
+TB.add(mk('invoice')); TB.add(mk('quote'));
 })();
