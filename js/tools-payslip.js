@@ -130,6 +130,12 @@ TB.add({ name: 'Payslip Generator', slug: 'payslip-generator', cat: 'business', 
   <div class="ivp-sigprev" id="psSigPrev"></div>
   <div class="ivp-in"><label class="field" style="flex:1"><span>TEXT UNDER SIGNATURE</span><input class="inp" data-p="sigLabel"></label><button class="btn sm" data-a="sig-x">Remove signature</button></div>
  </div></details>
+ <details class="ivp-sec"><summary>Bulk: payslips for many employees</summary><div class="ivp-body">
+  <p class="note" style="margin:0">Upload a CSV or Excel file with one row per employee and get one PDF each, zipped. It uses the company, month, currency, template and notes set above. Extra columns become earnings; a column starting with "Ded:" or "-" becomes a deduction.</p>
+  <div class="ivp-in" style="flex-wrap:wrap"><button class="btn sm" data-a="bulk-tpl">Download template (CSV)</button><label class="btn sm">Choose CSV or Excel<input type="file" accept=".csv,.tsv,.txt,.xlsx" id="psBulk" hidden></label></div>
+  <p class="note" id="psBulkN" style="margin:0"></p>
+  <div class="ivp-in"><button class="btn primary" data-a="bulk-go" id="psBulkGo" disabled>Make all PDFs (ZIP)</button></div>
+ </div></details>
  <details class="ivp-sec" id="psSavedSec"><summary>Saved payslips (<span id="psSavedN">0</span>) and backup</summary><div class="ivp-body">
   <div id="psSaved"></div>
   <div class="ivp-in" style="flex-wrap:wrap"><button class="btn sm" data-a="csv">Payslips CSV</button><button class="btn sm" data-a="backup">Backup (JSON)</button><label class="btn sm">Restore<input type="file" accept=".json,application/json" id="psRestore" hidden></label></div>
@@ -198,6 +204,7 @@ TB.add({ name: 'Payslip Generator', slug: 'payslip-generator', cat: 'business', 
           localStorage.setItem(KEY, JSON.stringify(d)); Object.assign(S, load()); fill(); toast('Backup restored');
         }
         if (t.id === 'psEmpPick' && t.value !== '') { const x = S.employees[+t.value]; S.ps.emp = Object.assign(blankEmp(), clone(x.emp)); if (x.earn) S.ps.earn = clone(x.earn); if (x.ded) S.ps.ded = clone(x.ded); $$('[data-e]').forEach(i => { i.value = S.ps.emp[i.dataset.e] ?? ''; }); drawEarn(); drawDed(); refresh(); }
+        if (t.id === 'psBulk' && t.files[0]) await loadBulk(t.files[0]);
         if (t.id === 'psSigText' || t.id === 'psSigFont') typeSig();
       } catch (err) { toast(err.message || 'Could not read that file'); }
       if (t.type === 'file') t.value = '';
@@ -211,6 +218,37 @@ TB.add({ name: 'Payslip Generator', slug: 'payslip-generator', cat: 'business', 
       S.prof.sig = trimCanvas(cv); sigPrev(); refresh();
     }
 
+    /* ---------- bulk ---------- */
+    let bulk = [];
+    const KNOWN = { name: 'name', 'employee name': 'name', 'employee id': 'id', id: 'id', 'emp id': 'id', 'emp no': 'id', designation: 'desig', department: 'dept', dept: 'dept', doj: 'doj', 'date of joining': 'doj', pan: 'pan', uan: 'uan', 'pf no': 'uan', bank: 'bank', 'bank account': 'bank', 'bank / a/c no.': 'bank', lop: 'lop', 'lop days': 'lop', 'loss of pay days': 'lop', month: 'month' };
+    const num = v => { const x = parseFloat(String(v ?? '').replace(/[,₹$\s]/g, '')); return isFinite(x) ? x : null; };
+    async function loadBulk(file) {
+      let rows;
+      if (/\.xlsx$/i.test(file.name)) { const sh = await TB.readXlsx(await U.readFile(file, 'buffer')); rows = (sh[0] && sh[0].rows || []).map(r => r.map(v => v == null ? '' : v)); }
+      else rows = U.csv(await U.readFile(file));
+      rows = rows.filter(r => r.some(v => String(v).trim() !== '')); if (rows.length < 2) throw new Error('The file needs a header row and at least one employee');
+      if (rows.length > 301) throw new Error('Up to 300 employees at a time, please split the file');
+      const head = rows[0].map(h => String(h).trim()); const cols = head.map(h => { const k = h.toLowerCase(); if (KNOWN[k]) return { t: 'f', k: KNOWN[k] }; const m = /^(ded(uction)?s?\s*[:\-]|-)\s*(.*)$/i.exec(h); return h ? m ? { t: 'd', l: m[3].trim() || 'Deduction' } : { t: 'e', l: h } : null; });
+      if (!cols.some(c => c && c.k === 'name')) throw new Error('Add a column named Name');
+      bulk = rows.slice(1).map(r => { const o = { emp: blankEmp(), earn: [], ded: [], lop: '', month: '' }; cols.forEach((c, i) => { const v = r[i]; if (!c || v === '' || v == null) return; if (c.t === 'f') { if (c.k === 'lop') o.lop = num(v) || ''; else if (c.k === 'month') o.month = /^\d{4}-\d{2}$/.test(String(v).trim()) ? String(v).trim() : ''; else o.emp[c.k] = String(v).trim(); } else { const a = num(v); if (a) (c.t === 'e' ? o.earn : o.ded).push({ l: c.l, a }); } }); return o; }).filter(o => o.emp.name);
+      $('#psBulkN').textContent = bulk.length ? `${bulk.length} employee${bulk.length === 1 ? '' : 's'} ready: ${bulk.slice(0, 3).map(o => o.emp.name).join(', ')}${bulk.length > 3 ? '…' : ''}` : 'No employee rows found';
+      $('#psBulkGo').disabled = !bulk.length;
+    }
+    async function bulkGo(btn) {
+      const keep = S.ps, files = [], used = new Set(); btn.disabled = true; const old = btn.textContent;
+      try {
+        for (let i = 0; i < bulk.length; i++) {
+          btn.textContent = `Making ${i + 1} of ${bulk.length}…`;
+          const o = bulk[i]; S.ps = Object.assign(blankPs(S.prof), { title: keep.title, month: o.month || keep.month, currency: keep.currency, locale: keep.locale, notes: keep.notes, footer: keep.footer }, { emp: o.emp, earn: o.earn, ded: o.ded, lop: o.lop });
+          $('#psDoc').innerHTML = docHtml(S); fit(); await new Promise(r => setTimeout(r, 40));
+          const bytes = await makePdf($('#psDoc').firstElementChild, `Payslip ${o.emp.name} ${S.ps.month}`);
+          let nm = TB.slugify(`${o.emp.id || ''} ${o.emp.name} ${S.ps.month}`) || 'payslip-' + (i + 1); while (used.has(nm)) nm += '-' + (i + 1); used.add(nm);
+          files.push({ name: nm + '.pdf', data: bytes });
+        }
+        U.download(`payslips-${keep.month}.zip`, new Blob([U.zip(files)], { type: 'application/zip' })); toast(`Made ${files.length} payslips`);
+      } catch (err) { console.warn(err); toast('Could not make all the PDFs: ' + (err.message || err)); }
+      S.ps = keep; refresh(); btn.disabled = false; btn.textContent = old;
+    }
     async function doPdf(btn) {
       btn.disabled = true; const old = btn.textContent; btn.textContent = 'Making PDF…';
       try {
@@ -268,6 +306,8 @@ TB.add({ name: 'Payslip Generator', slug: 'payslip-generator', cat: 'business', 
         case 'dup': return nextPs(S.saved[n]);
         case 'del': if (!confirm(`Delete the saved payslip for ${S.saved[n].emp.name || 'this employee'}, ${monthLabel(S.saved[n].month, S.saved[n].locale)}? This cannot be undone.`)) return; S.saved.splice(n, 1); drawSaved(); persist(); return;
         case 'sig-x': S.prof.sig = ''; $('#psSigText').value = ''; sigPrev(); break;
+        case 'bulk-tpl': U.download('payslip-bulk-template.csv', '﻿' + U.toCSV([['Name', 'Employee ID', 'Designation', 'Department', 'PAN', 'Bank', 'LOP days', 'Basic salary', 'House rent allowance', 'Special allowance', 'Ded: Provident fund', 'Ded: Professional tax'], ['Asha Rao', 'EMP-001', 'Engineer', 'Technology', 'ABCDE1234F', 'HDFC XXXX1234', 0, 30000, 15000, 15000, 3600, 200], ['Ben Thomas', 'EMP-002', 'Designer', 'Design', '', 'SBI XXXX5678', 2, 25000, 12500, 7500, 3000, 200]]), 'text/csv'); return;
+        case 'bulk-go': return bulkGo(b);
         case 'csv': {
           const src = S.saved.length ? S.saved : [S.ps], rows = [['Employee', 'Employee ID', 'Designation', 'Month', 'Currency', 'Gross earnings', 'Loss of pay', 'Total deductions', 'Net pay']];
           src.forEach(x => { const c = calc(x); rows.push([x.emp.name, x.emp.id, x.emp.desig, x.month, x.currency, c.gross.toFixed(c.d), c.lopAmt.toFixed(c.d), c.totalDed.toFixed(c.d), c.net.toFixed(c.d)]); });
