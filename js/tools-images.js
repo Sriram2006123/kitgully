@@ -358,6 +358,7 @@ imgTool({ name: 'Image Resizer', desc: 'Resize images by pixels, percentage or l
     return resize(c, W, H);
   } });
 
+TB.imgTool = imgTool;
 imgTool({ name: 'Image Converter', desc: 'Convert between PNG, JPG, WebP, GIF, BMP and ICO', pop: 4, suffix: '', zipName: 'converted-images', format: false, action: 'Download converted',
   options: [
     { id: 'fmt', label: 'Convert to', type: 'select', options: [['jpg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP'], ['gif', 'GIF'], ['bmp', 'BMP'], ['ico', 'ICO (favicon, several sizes)']], value: 'jpg' },

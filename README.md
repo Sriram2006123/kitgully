@@ -1,6 +1,6 @@
 # KitGully
 
-**620+ free online tools that run entirely in your browser.** No sign-up, no uploads: your files never leave your device.
+**750+ free online tools that run entirely in your browser.** No sign-up, no uploads: your files never leave your device.
 
 Live site: **https://kitgully.pages.dev**
 
