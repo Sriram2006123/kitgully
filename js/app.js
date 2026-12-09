@@ -428,17 +428,17 @@ function renderPage(name) {
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:18px 0 24px">
         <div class="card stack">
           <h2 style="margin:0">🤖 Android</h2>
-          <p style="margin:0">For Android 8 and newer. 7.9 MB. Version 1.0.1.</p>
-          <a class="btn primary" href="/downloads/KitGully-1.0.1.apk" download="KitGully-1.0.1.apk">Download APK</a>
+          <p style="margin:0">For Android 8 and newer. 8.0 MB. Version 1.0.3.</p>
+          <a class="btn primary" href="/downloads/KitGully-1.0.3.apk" download="KitGully-1.0.3.apk">Download APK</a>
           <div class="note" style="margin:0"><b>How to install:</b> open the downloaded file. If Android asks, allow <i>Install unknown apps</i> for your browser or Files app. If Google Play Protect warns that the app isn't from the Play Store, tap <i>More details → Install anyway</i>.</div>
         </div>
         <div class="card stack">
           <h2 style="margin:0">🪟 Windows 10 / 11</h2>
           ${APP_WIN_URL ? `<p style="margin:0">Installer for 64-bit Windows. About 118 MB.</p><a class="btn primary" href="${APP_WIN_URL}" target="_blank" rel="noopener">Download for Windows</a>
-          <div class="note" style="margin:0"><b>How to install:</b> run the downloaded file. Windows may show <i>Windows protected your PC</i> because the app is new and not yet code-signed: click <i>More info → Run anyway</i>.</div>` : `<p style="margin:0">Installer for 64-bit Windows. 118 MB. Version 1.0.1.</p><button class="btn primary" id="winDl">Download for Windows</button><div class="note" id="winSt" style="margin:0" hidden></div>
-          <div class="note" style="margin:0"><b>How to install:</b> run the downloaded <i>KitGully-Setup-1.0.1.exe</i>. Windows may show <i>Windows protected your PC</i> because the app is new and not yet code-signed: click <i>More info → Run anyway</i>.</div>`}
+          <div class="note" style="margin:0"><b>How to install:</b> run the downloaded file. Windows may show <i>Windows protected your PC</i> because the app is new and not yet code-signed: click <i>More info → Run anyway</i>.</div>` : `<p style="margin:0">Installer for 64-bit Windows. 118 MB. Version 1.0.3.</p><button class="btn primary" id="winDl">Download for Windows</button><div class="note" id="winSt" style="margin:0" hidden></div>
+          <div class="note" style="margin:0"><b>How to install:</b> run the downloaded <i>KitGully-Setup-1.0.3.exe</i>. Windows may show <i>Windows protected your PC</i> because the app is new and not yet code-signed: click <i>More info → Run anyway</i>.</div>`}
         </div>      </div>
-      <h2>Is it safe?</h2><p>The apps contain exactly the same code as this website, with the same strict security rules, and don't upload your files. Only download them from this page. Android APK SHA-256 fingerprint, for checking the file: <code style="word-break:break-all">7668194f8355b7d580fab3a946b6708231cdc20b4413f7ba14ae07900d37d4d6</code></p>`],
+      <h2>Is it safe?</h2><p>The apps contain exactly the same code as this website, with the same strict security rules, and don't upload your files. Only download them from this page. Android APK SHA-256 fingerprint, for checking the file: <code style="word-break:break-all">98ae84cc06ec4ed90c79f07ee70723553782a3bc40b00ef8def4463aa6dc9d16</code></p>`],
     terms: ['Terms of Use', `<p>Last updated 4 December 2026. By using KitGully you agree to these terms.</p>
       <h2>Free tools, provided as-is</h2><p>KitGully's tools are free and run in your own browser. They are provided "as is", without any warranty. We do our best to make them accurate, but we can't promise every result is correct, so check important results (for example legal, medical, financial or exam figures) yourself and keep a copy of your original files. KitGully is not liable for any loss or damage from using the tools.</p>
       <h2>Your files and your responsibility</h2><p>Your files are processed on your device and never uploaded to us. You are responsible for the files and text you use with KitGully, and you must have the right to use and change them. Don't use the tools to break the law or other people's rights. In particular, only unlock, edit or convert documents you own or have permission to change, and don't remove protection to copy someone else's copyrighted work.</p>
