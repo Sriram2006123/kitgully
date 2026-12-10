@@ -1,7 +1,7 @@
 {
   "name": "kitgully",
   "productName": "KitGully",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "KitGully: 619 free tools that run on your computer. Your files never leave your device.",
   "author": "KitGully",
   "main": "main.js",
