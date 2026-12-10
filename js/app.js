@@ -30,6 +30,9 @@ const CATS = [
     pop: ['passphrase-generator', 'file-encryption', 'vigenere-cipher', 'password-entropy-calculator', 'credit-card-validator', 'exif-viewer', 'pin-generator', 'string-obfuscator'] },
   { id: 'media', name: 'Media', color: 'var(--teal)', icon: 'play', blurb: 'Record your screen, voice or webcam, edit audio and make GIFs from video.', glyph: '▶', feat: ['screen-recorder', 'audio-trimmer', 'video-to-gif'], pop: ['voice-recorder', 'audio-converter', 'video-trimmer', 'video-to-audio', 'speech-to-text', 'microphone-test', 'online-metronome', 'guitar-tuner'] },
   { id: 'student', name: 'Student', color: 'var(--sky)', icon: 'grad', blurb: 'CGPA calculator, CGPA to percentage, target CGPA, attendance and marks.', glyph: 'G', feat: ['cgpa-calculator', 'cgpa-to-percentage-converter', 'target-cgpa-calculator'], pop: ['sgpa-calculator', 'final-grade-calculator', 'attendance-calculator', 'percentage-to-cgpa-converter', 'marks-percentage-calculator'] },
+  { id: 'science', name: 'Science', color: 'var(--acid)', icon: 'cube', blurb: 'Physics, electronics, chemistry and engineering solvers, graphing and reference tables.', glyph: 'Σ',
+    feat: ['graphing-calculator', 'ohms-law-calculator', 'periodic-table'],
+    pop: ['ideal-gas-law-calculator', 'kinetic-energy-calculator', 'molarity-calculator', 'led-resistor-calculator', 'projectile-range-calculator', 'density-calculator', 'scientific-calculator'] },
 ];
 const catTools = id => TB.tools.filter(t => t.cat === id);
 const catOf = id => CATS.find(c => c.id === id) || {};

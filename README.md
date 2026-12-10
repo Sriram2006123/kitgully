@@ -1,6 +1,6 @@
 # KitGully
 
-**750+ free online tools that run entirely in your browser.** No sign-up, no uploads: your files never leave your device.
+**1000+ free online tools that run entirely in your browser.** No sign-up, no uploads: your files never leave your device.
 
 Live site: **https://kitgully.pages.dev**
 
@@ -9,6 +9,7 @@ Live site: **https://kitgully.pages.dev**
 - **PDF:** merge, split, compress, sign, edit, rotate, organize, Word/PowerPoint/Excel to PDF, and more
 - **Images:** compress, resize, crop, convert, background colour removal, watermark, GIF maker
 - **LaTeX Editor:** real TeX Live (pdfLaTeX, BibTeX, TikZ, Beamer) compiled in the browser with WebAssembly, with autocomplete, clickable errors, templates and Overleaf ZIP import/export
+- **Science:** 158 physics, electronics, chemistry and engineering solvers, graphing calculator, periodic table, molar mass
 - **Text, Data, Developer, Design, Files, Utilities, Business, Social, Security, Media and Student tools** (CGPA calculator, attendance, marks)
 - **Apps:** a Windows desktop app (Electron) and an Android app (Capacitor) that work offline
 
