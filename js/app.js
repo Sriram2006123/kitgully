@@ -139,32 +139,26 @@ function featuredCard(t) {
 }
 
 /* ---------- home page ---------- */
-const alive = el => el && document.body.contains(el);
-const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BENTO = { pdf: 'big', images: 'wide', developer: 'wide', media: 'wide', text: 'wide' };
-const ROT = ['merge PDFs', 'compress images', 'format JSON', 'sign documents', 'record your screen', 'calculate your CGPA', 'edit photos', 'convert anything'];
-const TYPE = ['merge pdf', 'compress image', 'json formatter', 'remove background', 'qr code', 'cgpa calculator', 'word to pdf', 'password generator'];
 
-function heroCards() {
-  return `<div class="fcs" aria-hidden="true">
-    <a class="fc fc1" href="#/t/merge-pdf" tabindex="-1" style="--d:22"><div class="fc-in">
-      <div class="fc-h"><span class="fc-i" style="--c:#fb7185">${ico('pdf')}</span><b>Merge PDF</b><span class="fc-ok">Done</span></div>
-      <div class="fc-pages"><i></i><i></i><i></i></div><div class="fc-bar"><span></span></div><small>3 files → report.pdf · 12 pages</small></div></a>
-    <a class="fc fc2" href="#/t/image-compressor" tabindex="-1" style="--d:-30"><div class="fc-in">
-      <div class="fc-h"><span class="fc-i" style="--c:#60a5fa">${ico('image')}</span><b>Compress image</b></div>
-      <div class="fc-size"><s>4.2 MB</s><span>→</span><b>1.1 MB</b></div><span class="fc-badge">−74% smaller</span></div></a>
-    <a class="fc fc3" href="#/t/json-formatter" tabindex="-1" style="--d:-18"><div class="fc-in">
-      <div class="fc-h"><span class="fc-i" style="--c:#a78bfa">${ico('braces')}</span><b>JSON formatter</b></div>
-      <pre><i>{</i>\n  <u>"name"</u>: <q>"KitGully"</q>,\n  <u>"free"</u>: <em>true</em>,\n  <u>"uploads"</u>: <em>0</em>\n<i>}</i></pre></div></a>
-    <a class="fc fc4" href="#/t/color-palette-generator" tabindex="-1" style="--d:26"><div class="fc-in">
-      <div class="fc-h"><span class="fc-i" style="--c:#f472b6">${ico('palette')}</span><b>Colour palette</b></div>
-      <div class="fc-sw"><i></i><i></i><i></i><i></i><i></i></div></div></a>
-  </div>`;
-}
-
-function marqueeRow(list, rev) {
-  const chips = list.map(t => `<a href="#/t/${t.slug}" style="--c:${catOf(t.cat).color}"><span>${ico(t.icon)}</span>${U.esc(t.name)}</a>`).join('');
-  return `<div class="mq ${rev ? 'rev' : ''}"><div class="mq-track">${chips}${chips}</div></div>`;
+const picks = [
+  ['merge-pdf','Combine multiple PDFs into one file.','coral','pdf'],
+  ['image-compressor','Reduce image size while keeping quality.','blue','image'],
+  ['json-formatter','Format, validate and tidy JSON data.','lavender','braces'],
+  ['qr-code-generator','Create a QR code for any link or text.','mint'],
+  ['word-counter','Count words, characters and reading time.','yellow','text'],
+  ['color-palette-generator','Build a matching set of colors.','pink','palette'],
+  ['password-generator','Generate strong, random passwords.','cyan','shield'],
+  ['image-resizer','Change the dimensions of an image.','orange'],
+];
+function pickCard([slug, description, color, icon]) {
+  const t = TB.get(slug);
+  if (!t) return '';
+  const name = U.esc(t.name);
+  return `<article class="pick" style="--tone:var(--${color})">
+    <a href="#/t/${slug}"><span class="badge-icon">${ico(icon || t.icon, 2)}</span>
+      <h3>${name}</h3><p>${description}</p></a>
+    <button data-save="${slug}" aria-label="Favorite ${name}" aria-pressed="${favs.includes(slug)}">${$('.tn-acts [title="Favorites"] svg').outerHTML}</button>
+  </article>`;
 }
 
 function renderHome() {
@@ -174,64 +168,46 @@ function renderHome() {
   document.documentElement.style.setProperty('--cat', 'var(--accent)');
   const total = TB.tools.length;
   const recentTools = recent.map(TB.get).filter(Boolean).slice(0, 4);
-  const popular = CATS.map(c => (c.pop || [])[0]).concat(CATS.map(c => (c.feat || [])[0])).map(TB.get).filter(Boolean).slice(0, 8);
-  const quick = ['merge-pdf', 'image-compressor', 'pdf-editor', 'cgpa-calculator', 'qr-code-generator', 'photo-editor'].map(TB.get).filter(Boolean);
-  const mq1 = CATS.flatMap(c => [...(c.feat || []), ...(c.pop || []).slice(0, 2)]).map(TB.get).filter(Boolean);
-  const mq2 = CATS.flatMap(c => (c.pop || []).slice(2, 7)).map(TB.get).filter(Boolean);
 
+  const quick = ['pdf-editor','image-resizer','word-to-pdf','cgpa-calculator'].map(TB.get).filter(Boolean);
   view.innerHTML = `
-    <section class="stage" id="stage">
-      <div class="st-bg"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><span class="st-grid"></span><span class="st-spot"></span></div>
-      ${heroCards()}
-      <div class="st-in">
-        <a class="eyebrow up" style="--i:0" href="#/t/latex-editor"><b>New</b>LaTeX Editor: real TeX Live in your browser, nothing uploaded →</a>${document.documentElement.classList.contains('in-app') ? '' : ` <a class="eyebrow up" style="--i:0" href="#/apps"><b>App</b>Get the KitGully app: works offline, no browser needed →</a>`}
-        <h1 class="up" style="--i:1">The free toolbox to<br><span class="rot-w"><span class="rot" id="rot">${ROT[0]}</span></span></h1>
-        <p class="lead up" style="--i:2">Everything runs right in your browser. No sign-up, no waiting, and your files never leave your device.</p>
-        <div class="up" style="--i:3"><label class="hs"><span class="hs-ring"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="homeQ" placeholder="Try “${TYPE[0]}”" autocomplete="off" aria-label="Search tools"><button class="go" id="homeGo">Search<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></label>
-        <div class="home-results" id="homeRes"></div></div>
-        <div class="quick up" style="--i:4"><span>Popular:</span>${quick.map(t => `<a href="#/t/${t.slug}">${U.esc(t.name)}</a>`).join('')}</div>
-        <div class="stats up" style="--i:5">
-          <div><b data-count="${total}">0</b><span>free tools</span></div>
-          <div><b data-count="0" data-suffix=" bytes">0 bytes</b><span>sent to any server</span></div>
-          <div><b data-count="${CATS.length}">0</b><span>categories</span></div>
-          <div><b>₹0</b><span>no sign-up</span></div>
-        </div>
+    <section class="vista">
+      <div class="trust">${ico('shield',2)} Free to use <i></i> No sign-up <i></i> No uploads</div>
+      <h1>Your everyday <span>toolbox.</span></h1>
+      <p>${total.toLocaleString('en-US')} free tools that run right in your browser.</p>
+      <div class="finder">
+        ${$('#openPalette svg').outerHTML}
+        <input id="homeQ" placeholder="Search by name or task…" autocomplete="off" aria-label="Search tools">
+        <button id="homeGo" aria-label="Search">Search ${openArrow}</button>
       </div>
-      <div class="st-mq">${marqueeRow(mq1)}${marqueeRow(mq2, true)}</div>
+      <div class="suggest"><b>Try</b>${quick.map(t => `<a href="#/t/${t.slug}">${U.esc(t.name)}</a>`).join('')}</div>
     </section>
+    <div class="home-results" id="homeRes" aria-live="polite"></div>
+    <div class="shelf"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 17 7-7 4 4 9-9m-7 0h7v7"/></svg>Popular tools</h2>
+      <button id="seeCats">Browse categories ${openArrow}</button></div>
+    <div class="picks">${picks.map(pickCard).join('')}</div>
+    ${recentTools.length ? `<div class="sec-h"><h2>Pick up where you left off</h2><a class="more" href="#/recent">History →</a></div><div class="popular">${recentTools.map(pcard).join('')}</div>` : ''}
 
-    ${recentTools.length ? `<div class="sec-h reveal"><h2>Pick up where you left off</h2><a class="more" href="#/recent">History →</a></div><div class="popular reveal">${recentTools.map(pcard).join('')}</div>` : ''}
 
-    <div class="sec-h big reveal"><div><span class="kicker">Explore</span><h2>Everything you need, in one place</h2><p>${total} tools across ${CATS.length} categories. Pick one and start in a second.</p></div></div>
-    <div class="bento">${CATS.map((c, i) => {
-      const n = catTools(c.id).length, size = BENTO[c.id] || '';
-      return `<a class="bt spot reveal ${size}" href="#/c/${c.id}" style="--c:${c.color};--i:${i % 4}">
-        <span class="bt-deco">${ico(c.icon, 1.4)}</span>
-        <span class="cat-chip" style="--c:${c.color}">${ico(c.icon, 2)}</span>
-        <h3>${c.name}</h3><span class="bt-n">${n} tools</span>
-        <p>${c.blurb}</p>
-        <div class="ct-ex">${(c.feat || []).concat(size === 'big' ? (c.pop || []).slice(0, 5) : []).map(TB.get).filter(Boolean).map(t => `<span>${U.esc(t.name)}</span>`).join('')}</div>
-        <span class="bt-go">${openArrow}</span></a>`;
-    }).join('')}</div>
+    <div class="shelf" id="categories"><h2>Browse by category</h2><span>${CATS.length} categories</span></div>
+    <div class="directory">${CATS.map(c => `<a href="#/c/${c.id}" style="--tone:${c.color}">
+      <span class="badge-icon">${ico(c.icon,2)}</span><div><b>${c.name}</b><small>${catTools(c.id).length} tools</small></div>${openArrow}</a>`).join('')}</div>
 
-    <div class="sec-h big reveal"><div><span class="kicker">Try it</span><h2>See how fast it is, right here</h2><p>No loading screens. These run instantly on your device.</p></div></div>
-    <div class="play reveal">
+    <div class="sec-h big"><div><span class="kicker">Try it</span><h2>See how fast it is, right here</h2><p>No loading screens. These run instantly on your device.</p></div></div>
+    <div class="play">
       <div class="play-tabs" id="playTabs"><button data-p="pw" class="on">${ico('shield', 2)}Password</button><button data-p="gr">${ico('palette', 2)}Gradient</button><button data-p="tx">${ico('text', 2)}Text case</button></div>
       <div class="play-body" id="playBody"></div>
     </div>
 
-    <div class="sec-h big reveal"><div><span class="kicker">Private by design</span><h2>Your files never leave your device</h2><p>Most online tools upload your files to their servers. KitGully doesn't have one to upload to.</p></div></div>
+    <div class="sec-h big"><div><span class="kicker">Private by design</span><h2>Your files never leave your device</h2><p>Most online tools upload your files to their servers. KitGully doesn't have one to upload to.</p></div></div>
     <div class="how">
-      <div class="how-s spot reveal" style="--i:0"><span class="how-n">1</span><span class="why-i" style="--c:var(--blue)">${ico('file', 2)}</span><h3>Open your file</h3><p>Drop a PDF, image, spreadsheet or text into any tool.</p></div>
-      <div class="how-s spot reveal" style="--i:1"><span class="how-n">2</span><span class="why-i" style="--c:var(--lavender)">${ico('wrench', 2)}</span><h3>Your browser does the work</h3><p>The tool runs on your own computer or phone, so it's instant even with big files.</p></div>
-      <div class="how-s spot reveal" style="--i:2"><span class="how-n">3</span><span class="why-i" style="--c:var(--mint)">${ico('shield', 2)}</span><h3>Download the result</h3><p>Nothing is uploaded, stored or seen by anyone else. No watermarks, no limits.</p></div>
-      <div class="how-meter reveal" style="--i:3"><div><small>Sent to our servers</small><b>0 bytes</b></div><div><small>Account needed</small><b>No</b></div><div><small>Watermarks</small><b>None</b></div><div><small>Price</small><b>Free</b></div></div>
+      <div class="how-s spot" style="--i:0"><span class="how-n">1</span><span class="why-i" style="--c:var(--blue)">${ico('file', 2)}</span><h3>Open your file</h3><p>Drop a PDF, image, spreadsheet or text into any tool.</p></div>
+      <div class="how-s spot" style="--i:1"><span class="how-n">2</span><span class="why-i" style="--c:var(--lavender)">${ico('wrench', 2)}</span><h3>Your browser does the work</h3><p>The tool runs on your own computer or phone, so it's instant even with big files.</p></div>
+      <div class="how-s spot" style="--i:2"><span class="how-n">3</span><span class="why-i" style="--c:var(--mint)">${ico('shield', 2)}</span><h3>Download the result</h3><p>Nothing is uploaded, stored or seen by anyone else. No watermarks, no limits.</p></div>
+      <div class="how-meter" style="--i:3"><div><small>Sent to our servers</small><b>0 bytes</b></div><div><small>Account needed</small><b>No</b></div><div><small>Watermarks</small><b>None</b></div><div><small>Price</small><b>Free</b></div></div>
     </div>
 
-    <div class="sec-h big reveal"><div><span class="kicker">Popular</span><h2>Most used tools</h2></div></div>
-    <div class="popular reveal">${popular.map(pcard).join('')}</div>
-
-    <div class="cta2 reveal"><div class="cta-bg"><i></i><i></i></div><div class="cta-in"><h3>Can't find what you need?</h3><p>Press <span class="kbd">Ctrl K</span> anywhere to search all ${total} tools by name or task.</p></div><button class="btn" data-click="openPalette">Search all tools ${openArrow}</button></div>`;
+    <div class="cta2"><div class="cta-bg"><i></i><i></i></div><div class="cta-in"><h3>Can't find what you need?</h3><p>Press <span class="kbd">Ctrl K</span> anywhere to search all ${total} tools by name or task.</p></div><button class="btn" data-click="openPalette">Search all tools ${openArrow}</button></div>`;
 
   /* search */
   const inp = $('#homeQ'), res = $('#homeRes');
@@ -243,56 +219,34 @@ function renderHome() {
       .sort((a, b) => (a.name.toLowerCase().startsWith(v) ? 0 : 1) - (b.name.toLowerCase().startsWith(v) ? 0 : 1) || a.pop - b.pop).slice(0, 6);
     res.innerHTML = list.length ? list.map(pcard).join('') : `<div class="empty">No tools match “${U.esc(inp.value)}”.</div>`;
   };
-  inp.onkeydown = e => { if (e.key === 'Enter') { const a = res.querySelector('a'); if (a) location.hash = a.getAttribute('href'); } };
+  inp.onkeydown = e => { if (e.key === 'Escape') { inp.value = res.innerHTML = ''; } else if (e.key === 'Enter') { const a = res.querySelector('a'); if (a) location.hash = a.getAttribute('href'); } };
   $('#homeGo').onclick = e => { e.preventDefault(); const a = res.querySelector('a'); if (a) location.hash = a.getAttribute('href'); else inp.focus(); };
 
-  homeMotion();
+
+  $('#seeCats').onclick = () => $('#categories').scrollIntoView();
+  $('.picks').onclick = e => {
+    const button = e.target.closest('[data-save]');
+    if (!button) return;
+    const slug = button.dataset.save;
+    favs = favs.includes(slug) ? favs.filter(s => s !== slug) : [slug, ...favs];
+    store.set('favs', favs);
+    button.setAttribute('aria-pressed', favs.includes(slug));
+  };
   playground();
 }
 
-function homeMotion() {
-  const stage = $('#stage'), rot = $('#rot'), inp = $('#homeQ');
-  const still = reduceMotion();
-  /* rotating headline word */
-  let ri = 0;
-  const rt = setInterval(() => {
-    if (!alive(rot)) return clearInterval(rt);
-    if (still) { ri = (ri + 1) % ROT.length; rot.textContent = ROT[ri]; return; }
-    rot.classList.add('out');
-    setTimeout(() => { ri = (ri + 1) % ROT.length; rot.textContent = ROT[ri]; rot.classList.remove('out'); rot.classList.add('in'); requestAnimationFrame(() => requestAnimationFrame(() => rot.classList.remove('in'))); }, 380);
-  }, 2600);
-  /* typing placeholder */
-  let ti = 0, ci = 0, del = false;
-  const tt = setInterval(() => {
-    if (!alive(inp)) return clearInterval(tt);
-    if (inp.value || document.activeElement === inp) return;
-    const w = TYPE[ti];
-    if (!del) { ci++; if (ci > w.length + 12) del = true; }
-    else { ci -= 2; if (ci <= 0) { ci = 0; del = false; ti = (ti + 1) % TYPE.length; } }
-    inp.placeholder = 'Try “' + w.slice(0, Math.min(ci, w.length)) + (ci <= w.length ? '|' : '') + '”';
-  }, 85);
-  /* counters */
-  stage.querySelectorAll('[data-count]').forEach(b => {
-    const end = +b.dataset.count, suf = b.dataset.suffix || '';
-    if (still || !end) { b.textContent = end + suf; return; }
-    const t0 = performance.now(), dur = 1400;
-    const step = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4); b.textContent = Math.round(end * e) + suf; if (p < 1 && alive(b)) requestAnimationFrame(step); };
-    setTimeout(() => requestAnimationFrame(step), 500);
-  });
-  /* parallax + spotlight */
-  if (!still) stage.addEventListener('pointermove', e => {
-    const r = stage.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    stage.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); stage.style.setProperty('--my', (y * 100).toFixed(1) + '%');
-    stage.style.setProperty('--px', ((x - .5) * 2).toFixed(3)); stage.style.setProperty('--py', ((y - .5) * 2).toFixed(3));
-  });
-  /* scroll reveal */
-  const els = view.querySelectorAll('.reveal');
-  if (still || !('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('in')); return; }
-  const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: .08 });
-  els.forEach(el => io.observe(el));
+const browse = $('#browse'), menu = $('.catbar');
+function showMenu(open) {
+  menu.hidden = !open;
+  browse.setAttribute('aria-expanded', open);
 }
-
+browse.onclick = () => showMenu(menu.hidden);
+document.addEventListener('click', e => {
+  if (!browse.contains(e.target)) showMenu(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !menu.hidden) { showMenu(false); browse.focus(); }
+});
 /* cursor glow on .spot cards (all pages) */
 document.addEventListener('pointermove', e => {
   const el = e.target.closest && e.target.closest('.spot'); if (!el) return;
@@ -619,6 +573,7 @@ function renderReference(t, el) {
 
 /* ---------- router ---------- */
 function route() {
+  showMenu(false);
   if (cleanup) { try { cleanup(); } catch {} cleanup = null; }
   /* hash routes (#/t/x) inside the app; real paths (/t/x/) when arriving from search engines or the sitemap */
   const h = location.hash.replace(/^#/, '') || (location.pathname.match(/^\/(t|c)\/[^/]+/) || [])[0] || '/';
@@ -651,7 +606,7 @@ function renderPalette() {
   $('#pList').innerHTML = pres.map((t, i) => `<li class="${i === sel ? 'sel' : ''}" data-i="${i}"><span class="ticon" style="--c:${catOf(t.cat).color}">${ico(t.icon)}</span>${U.esc(t.name)}<small>${U.esc(t.desc)}</small></li>`).join('') || '<li>No results</li>';
   $('#pList .sel')?.scrollIntoView({ block: 'nearest' });
 }
-function openPalette() { $('#paletteBg').classList.add('open'); $('#pInput').value = ''; sel = 0; renderPalette(); $('#pInput').focus(); }
+function openPalette() { showMenu(false); $('#paletteBg').classList.add('open'); $('#pInput').value = ''; sel = 0; renderPalette(); $('#pInput').focus(); }
 function closePalette() { $('#paletteBg').classList.remove('open'); }
 const go = t => { closePalette(); location.hash = '#/t/' + t.slug; };
 $('#openPalette').onclick = openPalette;

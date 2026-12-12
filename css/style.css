@@ -166,6 +166,7 @@ html.dark .hero .big-ico{color:#0c0e1a}
 .pcard b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcard span{font-size:12.5px;color:var(--ink-3);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pcard>div{min-width:0}
+.pcard .ticon{display:grid;color:var(--c)}
 .ticon{--c:var(--cat);width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--c) 13%,transparent);color:var(--c);display:grid;place-items:center;flex:none}
 .ticon svg{width:17px;height:17px}
 
@@ -179,7 +180,7 @@ html.dark .hero .big-ico{color:#0c0e1a}
 .chips .lbl{font-size:12.5px;font-weight:700;color:var(--ink-3);margin-right:4px}
 .chip{padding:5px 12px;border:1px solid var(--line-mid);border-radius:999px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;background:var(--surface);color:var(--ink-2)}
 .chip:hover{border-color:var(--ink-4);color:var(--ink)}
-.chip small{font-size:11px;color:var(--ink-4);font-weight:700}
+.chip small{font-size:11px;color:var(--ink-3);font-weight:700}
 .chip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .chip.on small{color:color-mix(in srgb,var(--surface) 70%,transparent)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:18px}
@@ -863,6 +864,7 @@ html.in-app .get-app{display:none!important}
 .ivp-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border:1px solid var(--line-mid);border-radius:20px;font-size:12.5px;margin:0 6px 6px 0}
 .ivp-chip button{border:0;background:none;cursor:pointer;color:var(--ink-3);font-size:12px}
 .ivp-st{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11.5px;font-weight:700;color:#fff;background:#b45309}
+.ivp-status .ivp-st,.tbl .ivp-st{color:#fff}
 .ivp-st.s-paid{background:#15803d}.ivp-st.s-overdue{background:#dc2626}.ivp-st.s-partial{background:#2563eb}
 .ivp-st.s-open{background:#2563eb}.ivp-st.s-accepted{background:#15803d}.ivp-st.s-rejected{background:#dc2626}.ivp-st.s-expired{background:#b45309}
 .ivp-prev{position:sticky;top:calc(var(--header-height,60px) + 8px);min-width:0}

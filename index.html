@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KitGully | 610+ Free Online Tools, No Upload</title>
-<meta name="description" content="610+ free online tools for PDF, images, text, data, developers, media and more. Everything runs in your browser: no sign-up, and your files never leave your device.">
-<meta name="theme-color" content="#05060f">
+<title>KitGully | 1,000 Free Online Tools, No Upload</title>
+<meta name="description" content="1,000 free online tools for PDF, images, text, data, developers, media and more. Everything runs in your browser: no sign-up, and your files never leave your device.">
+<meta name="theme-color" content="#101017">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="KitGully">
-<meta property="og:title" content="KitGully: 610+ free online tools">
+<meta property="og:title" content="KitGully: 1,000 free online tools">
 <meta property="og:description" content="PDF, image, text, data, developer and media tools that run right in your browser. Free, no sign-up, and your files never leave your device.">
 <meta property="og:url" content="https://kitgully.pages.dev/">
 <meta name="twitter:card" content="summary">
@@ -24,16 +24,17 @@
 <div class="app" id="app">
   <header class="topnav">
     <div class="tn-in">
-      <a href="#/" class="logo notranslate" aria-label="KitGully home"><span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M10 13h4"/></svg></span><span>kit<b>gully</b></span></a>
+      <a href="#/" class="logo notranslate" aria-label="KitGully home"><span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M10 13h4"/></svg></span><span>Kit<b>Gully</b></span></a>
+      <button class="browse" id="browse" aria-controls="catNav" aria-expanded="false">All tools <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6l5 5 5-5"/></svg></button>
       <button class="tn-search" id="openPalette" aria-label="Search tools"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Search tools…</span><span class="kbd notranslate">Ctrl K</span></button>
       <div class="tn-acts">
-        <a class="icon-btn" href="#/recent" data-route title="Recent"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></a>
-        <a class="icon-btn" href="#/favorites" data-route title="Favorites"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg></a>
-        <a class="icon-btn get-app" href="#/apps" data-route title="Get the app" aria-label="Get the app"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></a>
-        <button class="icon-btn" id="themeBtn" title="Light / dark theme"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+        <a class="icon-btn" href="#/recent" data-route title="Recent"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Recent</span></a>
+        <a class="icon-btn" href="#/favorites" data-route title="Favorites"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg><span>Favorites</span></a>
+        <a class="icon-btn get-app" href="#/apps" data-route title="Get the app" aria-label="Get the app"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Get the app</span></a>
+        <button class="icon-btn" id="themeBtn" aria-label="Light / dark theme" title="Light / dark theme"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
       </div>
     </div>
-    <nav class="catbar"><div class="cb-in" id="catNav"></div></nav>
+    <nav class="catbar" hidden><div class="cb-in" id="catNav"></div></nav>
   </header>
 
   <main class="main">
@@ -86,6 +87,6 @@
 <script src="js/tools-flagship-science.js"></script>
 <script src="js/tools-flagship-apps.js"></script>
 <script src="js/app.js"></script>
-<script src="js/fx.js"></script>
+
 </body>
 </html>
