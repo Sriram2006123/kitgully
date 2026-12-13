@@ -1,0 +1,36 @@
+.kg-picker {
+  box-sizing:border-box;
+  position:fixed;
+  margin:auto;
+  padding:24px;
+  width:min(460px,calc(100vw - 28px));
+  max-height:85dvh;
+  background:var(--surface);
+  color:var(--ink);
+  font-family:var(--font-sans);
+  border:1px solid var(--line-mid);
+  border-radius:22px;
+  box-shadow:0 30px 90px #0003;
+  overscroll-behavior:contain;
+}
+.kg-picker::backdrop{background:#05050988;backdrop-filter:blur(6px)}
+.kg-picker header{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.kg-picker h2{font-size:23px;letter-spacing:-.035em;line-height:1.2;font-weight:500}
+.kg-picker button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+.kg-picker header button{height:36px;width:36px;border-radius:50%;font-size:23px;line-height:1}
+.kg-picker p{margin:8px 0 18px;font-size:14px;line-height:1.5;color:var(--ink-2);overflow-wrap:anywhere}
+.kg-picker .kg-actions{display:grid;gap:6px}
+.kg-picker .kg-actions button{
+  display:flex;align-items:center;gap:12px;text-align:left;
+  padding:13px 14px;min-height:52px;border-radius:12px;
+  border:1px solid var(--line-soft);font-size:15px;font-weight:500;
+  transition:background .15s,border-color .15s;
+}
+.kg-picker button:is(:hover,:focus-visible){background:var(--surface-2);border-color:var(--line-mid)}
+.kg-picker button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.kg-picker svg{width:18px;height:18px;flex:none}
+.kg-picker .kg-actions span{margin-left:auto;color:var(--ink-3)}
+.kg-picker small{display:block;margin-top:18px;color:var(--ink-3);font-size:13px}
+.kg-dropping{outline:2px dashed var(--ink-3);outline-offset:-10px;background:var(--surface-2)}
+@media(max-width:480px){.kg-picker{padding:18px}.kg-picker h2{font-size:21px}}
+

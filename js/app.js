@@ -49,14 +49,40 @@ let favs = store.get('favs', []);
 document.documentElement.classList.toggle('dark', store.get('theme', 'dark') === 'dark');
 
 /* ---------- sidebar ---------- */
-function renderSidebar(activeCat) {
-  $('#catNav').innerHTML = CATS.map(c => {
-    const n = catTools(c.id).length, active = c.id === activeCat;
-    return `<a class="cb-item ${active ? 'active' : ''}" href="#/c/${c.id}" style="--c:${c.color}"><span class="cat-chip" style="--c:${c.color}">${ico(c.icon, 2.2)}</span>${c.name}<em>${n}</em></a>`;
-  }).join('');
-  document.querySelectorAll('.topnav [data-route]').forEach(a => a.classList.toggle('here', location.hash === a.getAttribute('href')));
-  const act = $('#catNav .active'); if (act) act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+const menu = $('#kitNav'), browse = $('#browse');
+const arrowUp = '<svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15 15 5M5 5h10v10"/></svg>';
+const toolCount = n => n.toLocaleString('en-US');
+function renderDirectory(activeCat) {
+  const category = activeCat ? catOf(activeCat) : null;
+  browse.querySelector('span').textContent = category ? category.name : 'All tools';
+  $('.kg-nav').querySelectorAll('a').forEach(a => a.classList.toggle('here',a.hash === location.hash));
+  $('#catNav').innerHTML = CATS.map(c=>`<a href="#/c/${c.id}" style="--c:${c.color}" ${c===category?'aria-current="page"':''}>${ico(c.icon,1.85)}${c.name}<small>${catTools(c.id).length}</small></a>`).join('')+
+    `<a class="kg-every" href="#/all">All ${toolCount(TB.tools.length)} tools ${arrowUp}</a>`;
 }
+function showMenu(open) {
+  menu.hidden = !open;
+  browse.setAttribute('aria-expanded', String(open));
+}
+function dismissMenu() {
+  showMenu(false);
+  browse.focus({preventScroll:true});
+}
+browse.onclick = () => {
+  showMenu(menu.hidden);
+  if(!menu.hidden) $('#catNav a').focus({preventScroll:true});
+};
+$('#kgClose').onclick = dismissMenu;
+document.addEventListener('click', e => {
+  if(!menu.hidden && !browse.contains(e.target) && (!menu.contains(e.target) || e.target.closest('a'))) showMenu(false);
+});
+document.addEventListener('focusin',e=>{
+  if(!menu.hidden && !menu.contains(e.target) && e.target!==browse) showMenu(false);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && !menu.hidden) dismissMenu();
+});
+$('.kg-skip').onclick=e=>{e.preventDefault();$('#kgMain').focus();};
+
 
 function setMeta(title, desc) {
   document.title = title;
@@ -84,7 +110,7 @@ const otherCats = skip => `<div class="others">${CATS.filter(x => x.id !== skip)
 function renderCategory(catId, scrollTo) {
   const c = CATS.find(x => x.id === catId) || CATS[3];
   const tools = catTools(c.id);
-  renderSidebar(c.id);
+  renderDirectory(c.id);
   setMeta(`${c.name} Tools | Free, No Upload | KitGully`, `${c.name} tools on KitGully: ${c.blurb || ''} Free, no sign-up, runs 100% in your browser.`);
   setCrumbs(`<a href="#/">Home</a><span class="sep"></span><span>${c.name}</span>`);
   document.documentElement.style.setProperty('--cat', c.color);
@@ -138,121 +164,167 @@ function featuredCard(t) {
   return `<a class="fcard" href="#/t/${t.slug}" style="--c:${catOf(t.cat).color}"><div class="fcard-art"><span class="fa">${ico(t.icon)}</span></div><div class="fcard-body"><div class="fcard-title">${U.esc(t.name)}</div><p>${U.esc(t.desc)}</p><span class="open">Open tool ${openArrow}</span></div></a>`;
 }
 
-/* ---------- home page ---------- */
-
-const picks = [
-  ['merge-pdf','Combine multiple PDFs into one file.','coral','pdf'],
-  ['image-compressor','Reduce image size while keeping quality.','blue','image'],
-  ['json-formatter','Format, validate and tidy JSON data.','lavender','braces'],
-  ['qr-code-generator','Create a QR code for any link or text.','mint'],
-  ['word-counter','Count words, characters and reading time.','yellow','text'],
-  ['color-palette-generator','Build a matching set of colors.','pink','palette'],
-  ['password-generator','Generate strong, random passwords.','cyan','shield'],
-  ['image-resizer','Change the dimensions of an image.','orange'],
-];
-function pickCard([slug, description, color, icon]) {
-  const t = TB.get(slug);
-  if (!t) return '';
-  const name = U.esc(t.name);
-  return `<article class="pick" style="--tone:var(--${color})">
-    <a href="#/t/${slug}"><span class="badge-icon">${ico(icon || t.icon, 2)}</span>
-      <h3>${name}</h3><p>${description}</p></a>
-    <button data-save="${slug}" aria-label="Favorite ${name}" aria-pressed="${favs.includes(slug)}">${$('.tn-acts [title="Favorites"] svg').outerHTML}</button>
+/* Home and tool directory */
+const picks = new Map([
+  ['merge-pdf',['#ff6347','Merge PDF','Combine multiple PDFs into one file.']],
+  ['image-compressor',['#429cfa','Image Compressor','Reduce image size while keeping detail.']],
+  ['json-formatter',['#9e6cf3','JSON Formatter','Format, validate and clean up JSON.']],
+  ['qr-code-generator',['#52be7b','QR Code Generator','Turn a link or text into a QR code.']],
+  ['word-counter',['#fb9c3b','Word Counter','Count words, characters and reading time.']],
+  ['color-palette-generator',['#f465b3','Color Palette','Create a set of matching colors.']],
+  ['password-generator',['#9cbd32','Password Generator','Generate strong, random passwords.']],
+  ['photo-editor',['#4380ff','Photo Editor','Crop, adjust and enhance photos.']]
+]);
+const popularTools=[...picks.keys()].map(TB.get).filter(Boolean);
+const catalog=[...popularTools,...TB.tools.filter(t=>!picks.has(t.slug))];
+const filters=['popular','pdf','images','developer','design','text','all'];
+const filterName = key => key==='popular' ? 'Popular' : key==='all' ? 'All tools' : catOf(key).name;
+function tile(t) {
+  const c=catOf(t.cat), pick=picks.get(t.slug);
+  const visual=pick
+    ? `<span aria-hidden="true" class="kg-model kg-model-${popularTools.indexOf(t)}"></span>`
+    : `<span aria-hidden="true" class="kg-glyph">${ico(t.icon,1.8)}</span>`;
+  return `<article class="kg-tile" style="--tone:${pick?.[0]||c.color}">
+    <a href="#/t/${t.slug}" aria-label="${U.esc(t.name)}">
+      ${visual}
+      <div class="kg-caption"><h3>${U.esc(pick?.[1]||t.name)}${arrowUp}</h3>
+        <p>${U.esc(pick?.[2]||t.desc)}</p></div>
+    </a>
+    <button type="button" class="kg-star" data-save="${t.slug}" aria-label="Favorite ${U.esc(t.name)}" aria-pressed="${favs.includes(t.slug)}">${ico('star',1.7)}</button>
   </article>`;
 }
-
-function renderHome() {
-  renderSidebar(null);
-  document.title = `KitGully | ${TB.tools.length} Free Online Tools, No Upload`;
+function renderHome(all=false) {
+  renderDirectory(null);
+  const total=toolCount(TB.tools.length);
+  setMeta(`KitGully Studio | ${total} Free Online Tools`,`${total} free browser tools for images, PDFs, code, data, design and more. Your files stay on your device.`);
   setCrumbs('');
-  document.documentElement.style.setProperty('--cat', 'var(--accent)');
-  const total = TB.tools.length;
-  const recentTools = recent.map(TB.get).filter(Boolean).slice(0, 4);
-
-  const quick = ['pdf-editor','image-resizer','word-to-pdf','cgpa-calculator'].map(TB.get).filter(Boolean);
-  view.innerHTML = `
-    <section class="vista">
-      <div class="trust">${ico('shield',2)} Free to use <i></i> No sign-up <i></i> No uploads</div>
-      <h1>Your everyday <span>toolbox.</span></h1>
-      <p>${total.toLocaleString('en-US')} free tools that run right in your browser.</p>
-      <div class="finder">
+  document.documentElement.style.setProperty('--cat','var(--accent)');
+  view.innerHTML=`<section class="kg-intro" aria-labelledby="kit-title">
+    <div class="studio-sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="kg-copy">
+      <h1 id="kit-title">A thousand tools.<br><span>One workspace.</span></h1>
+      <p>Free tools for PDFs, images, code and more.<br> No sign-up. Your files stay on your device.</p>
+    </div>
+    <div class="kg-launch">
+      <div class="kg-query">
         ${$('#openPalette svg').outerHTML}
-        <input id="homeQ" placeholder="Search by name or task…" autocomplete="off" aria-label="Search tools">
-        <button id="homeGo" aria-label="Search">Search ${openArrow}</button>
+        <input type="search" id="homeQ" placeholder="Search ${total} tools" autocomplete="off" aria-label="Search tools" role="combobox" aria-autocomplete="list" aria-controls="kgSuggest" aria-expanded="false">
+        <kbd>${/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl'} K</kbd>
+        <div id="kgSuggest" role="listbox" aria-label="Suggestions" hidden></div>
       </div>
-      <div class="suggest"><b>Try</b>${quick.map(t => `<a href="#/t/${t.slug}">${U.esc(t.name)}</a>`).join('')}</div>
-    </section>
-    <div class="home-results" id="homeRes" aria-live="polite"></div>
-    <div class="shelf"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 17 7-7 4 4 9-9m-7 0h7v7"/></svg>Popular tools</h2>
-      <button id="seeCats">Browse categories ${openArrow}</button></div>
-    <div class="picks">${picks.map(pickCard).join('')}</div>
-    ${recentTools.length ? `<div class="sec-h"><h2>Pick up where you left off</h2><a class="more" href="#/recent">History →</a></div><div class="popular">${recentTools.map(pcard).join('')}</div>` : ''}
-
-
-    <div class="shelf" id="categories"><h2>Browse by category</h2><span>${CATS.length} categories</span></div>
-    <div class="directory">${CATS.map(c => `<a href="#/c/${c.id}" style="--tone:${c.color}">
-      <span class="badge-icon">${ico(c.icon,2)}</span><div><b>${c.name}</b><small>${catTools(c.id).length} tools</small></div>${openArrow}</a>`).join('')}</div>
-
-    <div class="sec-h big"><div><span class="kicker">Try it</span><h2>See how fast it is, right here</h2><p>No loading screens. These run instantly on your device.</p></div></div>
-    <div class="play">
-      <div class="play-tabs" id="playTabs"><button data-p="pw" class="on">${ico('shield', 2)}Password</button><button data-p="gr">${ico('palette', 2)}Gradient</button><button data-p="tx">${ico('text', 2)}Text case</button></div>
-      <div class="play-body" id="playBody"></div>
+      <button id="kgFile" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 15v4q0 1 1 1h14q1 0 1-1v-4"/></svg>Choose a file</button>
     </div>
-
-    <div class="sec-h big"><div><span class="kicker">Private by design</span><h2>Your files never leave your device</h2><p>Most online tools upload your files to their servers. KitGully doesn't have one to upload to.</p></div></div>
-    <div class="how">
-      <div class="how-s spot" style="--i:0"><span class="how-n">1</span><span class="why-i" style="--c:var(--blue)">${ico('file', 2)}</span><h3>Open your file</h3><p>Drop a PDF, image, spreadsheet or text into any tool.</p></div>
-      <div class="how-s spot" style="--i:1"><span class="how-n">2</span><span class="why-i" style="--c:var(--lavender)">${ico('wrench', 2)}</span><h3>Your browser does the work</h3><p>The tool runs on your own computer or phone, so it's instant even with big files.</p></div>
-      <div class="how-s spot" style="--i:2"><span class="how-n">3</span><span class="why-i" style="--c:var(--mint)">${ico('shield', 2)}</span><h3>Download the result</h3><p>Nothing is uploaded, stored or seen by anyone else. No watermarks, no limits.</p></div>
-      <div class="how-meter" style="--i:3"><div><small>Sent to our servers</small><b>0 bytes</b></div><div><small>Account needed</small><b>No</b></div><div><small>Watermarks</small><b>None</b></div><div><small>Price</small><b>Free</b></div></div>
+  </section>
+  <section class="kg-library" aria-label="Tools">
+    <div class="kg-tabs">
+      <div id="kgTabs" role="group" aria-label="Filter tools">
+        ${filters.map(key=>`<button data-tab="${key}">${key==='popular'?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 22C3 21 2 14 6 8q.3 3 2 4 4-6 2-10 7 2 7 10 2-1 2-4 5 11-5 14-2 0-3 0Z"/></svg>':key==='all'?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="5" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="19" r="1"/><path d="M10 5h10m-10 7h10m-10 7h10"/></svg>':ico(catOf(key).icon,1.8)}${filterName(key)}</button>`).join('')}
+      </div>
+      <div class="kg-switch" role="group" aria-label="Layout">
+        <button data-layout="grid" aria-label="Grid view" title="Grid view"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="14" width="6.5" height="6.5" rx="1.2"/></svg></button>
+        <button data-layout="list" aria-label="List view" title="List view"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      </div>
     </div>
-
-    <div class="cta2"><div class="cta-bg"><i></i><i></i></div><div class="cta-in"><h3>Can't find what you need?</h3><p>Press <span class="kbd">Ctrl K</span> anywhere to search all ${total} tools by name or task.</p></div><button class="btn" data-click="openPalette">Search all tools ${openArrow}</button></div>`;
-
-  /* search */
-  const inp = $('#homeQ'), res = $('#homeRes');
-  inp.oninput = () => {
-    const v = inp.value.trim().toLowerCase();
-    if (!v) { res.innerHTML = ''; return; }
-    const words = v.split(/\s+/);
-    const list = TB.tools.filter(t => { const s = (t.name + ' ' + t.desc + ' ' + t.cat).toLowerCase(); return words.every(w => s.includes(w)); })
-      .sort((a, b) => (a.name.toLowerCase().startsWith(v) ? 0 : 1) - (b.name.toLowerCase().startsWith(v) ? 0 : 1) || a.pop - b.pop).slice(0, 6);
-    res.innerHTML = list.length ? list.map(pcard).join('') : `<div class="empty">No tools match “${U.esc(inp.value)}”.</div>`;
+    <div id="kgCount" role="status"></div>
+    <div id="kgGallery"></div>
+    <div class="kg-next"><button id="kgMore"></button></div>
+  </section>`;
+  KitPicker.bind($('#kgFile'),$('.kg-intro'));
+  const inp=$('#homeQ'), suggest=$('#kgSuggest'), gallery=$('#kgGallery'), more=$('#kgMore');
+  let filter=all?'all':'popular', limit=24, results=[], choice=-1;
+  function layout(mode){
+    gallery.classList.toggle('kg-rows',mode==='list');
+    document.querySelectorAll('[data-layout]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layout===mode)));
+  }
+  layout(store.get('display','grid'));
+  $('.kg-switch').onclick=e=>{
+    const mode=e.target.closest('[data-layout]')?.dataset.layout;
+    if(mode){layout(mode);store.set('display',mode);}
   };
-  inp.onkeydown = e => { if (e.key === 'Escape') { inp.value = res.innerHTML = ''; } else if (e.key === 'Enter') { const a = res.querySelector('a'); if (a) location.hash = a.getAttribute('href'); } };
-  $('#homeGo').onclick = e => { e.preventDefault(); const a = res.querySelector('a'); if (a) location.hash = a.getAttribute('href'); else inp.focus(); };
 
-
-  $('#seeCats').onclick = () => $('#categories').scrollIntoView();
-  $('.picks').onclick = e => {
-    const button = e.target.closest('[data-save]');
-    if (!button) return;
-    const slug = button.dataset.save;
-    favs = favs.includes(slug) ? favs.filter(s => s !== slug) : [slug, ...favs];
-    store.set('favs', favs);
-    button.setAttribute('aria-pressed', favs.includes(slug));
+  const smallInput = matchMedia('(max-width: 430px)');
+  const setPlaceholder = ()=>{inp.placeholder=smallInput.matches ? 'Search tools' : "Search "+total+" tools";};
+  setPlaceholder();
+  smallInput.addEventListener('change',setPlaceholder);
+  cleanup=()=>smallInput.removeEventListener('change',setPlaceholder);
+  const close=()=>{
+    suggest.hidden=true; choice=-1;
+    inp.setAttribute('aria-expanded','false');
+    inp.removeAttribute('aria-activedescendant');
   };
+  const jump=()=>{ if(!inp.isConnected)return; close(); $('.kg-library').scrollIntoView({block:'start'}); };
+  const draw=()=>{
+    const subset=results.slice(0,limit);
+    gallery.innerHTML=subset.map(tile).join('') || '<div class="empty">No matching tools. Try a shorter name or another category.</div>';
+    const left=results.length-subset.length;
+    more.hidden=!left && filter==='all' && !inp.value.trim();
+    more.textContent=left ? `Show ${Math.min(24,left)} more` : `Browse all ${total} tools →`;
+    $('#kgCount').textContent=results.length.toLocaleString('en-US') + (results.length===1?' tool':' tools');
+  };
+  function refresh() {
+    close();
+    const q=inp.value.trim().toLowerCase();
+    limit=24;
+    if(q) {
+      const words=q.split(/\s+/);
+      const score=t=>t.name.toLowerCase().startsWith(q)?0:t.name.toLowerCase().includes(q)?1:2;
+      results=catalog.filter(t=>{const s=`${t.name} ${t.desc} ${t.tags.join(' ')} ${t.cat}`.toLowerCase();return words.every(w=>s.includes(w));})
+        .sort((a,b)=>score(a)-score(b)||a.pop-b.pop);
+      suggest.innerHTML=results.slice(0,5).map((t,i)=>`<a href="#/t/${t.slug}" id="kgOption${i}" role="option" aria-selected="false">${U.esc(t.name)}<small>${catOf(t.cat).name}</small></a>`).join('')||'<p>No matching tools</p>';
+      if(document.activeElement===inp) {suggest.hidden=false;inp.setAttribute('aria-expanded','true');}
+    } else results=filter==='popular'?popularTools:filter==='all'?catalog:catalog.filter(t=>t.cat===filter);
+    $('#kgTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===(q?'all':filter))));
+    draw();
+  }
+  inp.oninput=refresh;
+  inp.onfocus=()=>{ if(inp.value.trim()) refresh(); };
+  $('.kg-query').onfocusout=e=>{ if(!e.currentTarget.contains(e.relatedTarget)) close(); };
+  inp.onkeydown=e=>{
+    if(e.key==='Escape'){e.preventDefault();inp.value='';refresh();return;}
+    if(!results.length||!inp.value.trim())return;
+    const size=Math.min(results.length,5);
+    if(e.key==='Enter'){ e.preventDefault();location.hash='#/t/'+results[Math.max(0,choice)].slug; }
+    if(['ArrowDown','ArrowUp'].includes(e.key)){
+      e.preventDefault();
+      choice=choice<0?(e.key==='ArrowDown'?0:size-1):(choice+(e.key==='ArrowDown'?1:-1)+size)%size;
+      inp.setAttribute('aria-activedescendant','kgOption'+choice);
+      const active=suggest.children[choice];
+      if(active.offsetTop<suggest.scrollTop) suggest.scrollTop=active.offsetTop;
+      if(active.offsetTop+active.offsetHeight>suggest.scrollTop+suggest.clientHeight)
+        suggest.scrollTop=active.offsetTop+active.offsetHeight-suggest.clientHeight;
+      [...suggest.children].forEach((el,i)=>el.setAttribute('aria-selected',String(i===choice)));
+    }
+  };
+  $('#kgTabs').onclick=e=>{
+    const b=e.target.closest('[data-tab]'); if(!b)return;
+    const strip=$('#kgTabs');
+    const delta=b.getBoundingClientRect().left-strip.getBoundingClientRect().left;
+    if(delta<0 || delta+b.offsetWidth>strip.clientWidth-12)
+      strip.scrollBy({left:delta-(strip.clientWidth-b.offsetWidth)/2});
+    filter=b.dataset.tab; inp.value=''; refresh();
+  };
+  more.onclick=()=>{
+    if(limit>=results.length){ filter='all';inp.value='';refresh();jump();return; }
+    const start=limit;limit+=24;draw();gallery.children[start]?.querySelector('a').focus({preventScroll:true});
+  };
+  gallery.onclick=e=>{
+    const b=e.target.closest('[data-save]');if(!b)return;
+    const slug=b.dataset.save;
+    favs=favs.includes(slug)?favs.filter(x=>x!==slug):[slug,...favs];
+    store.set('favs',favs);b.setAttribute('aria-pressed',String(favs.includes(slug)));
+  };
+  refresh();
+  if(all) requestAnimationFrame(jump);
+}
+
+function renderPlayground(){
+  renderDirectory(null);
+  setCrumbs('<a href="#/">Home</a><span class="sep"></span>Playground');
+  document.title='Playground | KitGully';
+  view.innerHTML=`<h1 class="page-title">Playground</h1><div class="play"><div class="play-tabs" id="playTabs"><button data-p="pw" class="on">Password</button><button data-p="gr">Gradient</button><button data-p="tx">Text case</button></div><div class="play-body" id="playBody"></div></div>`;
   playground();
 }
 
-const browse = $('#browse'), menu = $('.catbar');
-function showMenu(open) {
-  menu.hidden = !open;
-  browse.setAttribute('aria-expanded', open);
-}
-browse.onclick = () => showMenu(menu.hidden);
-document.addEventListener('click', e => {
-  if (!browse.contains(e.target)) showMenu(false);
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !menu.hidden) { showMenu(false); browse.focus(); }
-});
-/* cursor glow on .spot cards (all pages) */
-document.addEventListener('pointermove', e => {
-  const el = e.target.closest && e.target.closest('.spot'); if (!el) return;
-  const r = el.getBoundingClientRect();
-  el.style.setProperty('--sx', (e.clientX - r.left) + 'px'); el.style.setProperty('--sy', (e.clientY - r.top) + 'px');
-}, { passive: true });
 
 function playground() {
   const body = $('#playBody'), tabs = $('#playTabs');
@@ -310,7 +382,7 @@ function playground() {
 
 function siteFooter() {
   const half = Math.ceil(CATS.length / 2);
-  return `<footer class="site-foot"><div class="sf-in"><div>${$('.topnav .logo').outerHTML}<p>${TB.tools.length} free tools that run in your browser. No sign-up, and your files never leave your device.</p></div>
+  return `<footer class="site-foot"><div class="sf-in"><div>${$('.kg-bar .kg-brand').outerHTML}<p>${TB.tools.length} free tools that run in your browser. No sign-up, and your files never leave your device.</p></div>
     <div class="sf-cols"><div><h4>Tools</h4>${CATS.slice(0, half).map(c => `<a href="#/c/${c.id}">${c.name}</a>`).join('')}</div><div><h4>&nbsp;</h4>${CATS.slice(half).map(c => `<a href="#/c/${c.id}">${c.name}</a>`).join('')}</div>
     <div><h4>KitGully</h4><a href="#/recent">Recent</a><a href="#/favorites">Favorites</a><a href="#/settings">Settings</a><a href="#/apps" class="get-app">Get the app</a><a href="#/privacy">Privacy</a><a href="#/terms">Terms</a><a href="#/credits">Credits</a><a href="#/contact">Contact</a></div></div>
     <div class="sf-bottom"><span>© ${new Date().getFullYear()} KitGully · Made for everyone, free.</span></div></div></footer>`;
@@ -318,7 +390,7 @@ function siteFooter() {
 
 /* ---------- list pages ---------- */
 function renderList(title, slugs, emptyMsg) {
-  renderSidebar(null);
+  renderDirectory(null);
   document.title = `${title} | KitGully`;
   setCrumbs(`<a href="#/">Home</a><span class="sep"></span><span>${title}</span>`);
   const list = slugs.map(TB.get).filter(Boolean);
@@ -358,7 +430,7 @@ async function downloadWindowsApp(btn, st) {
 }
 
 function renderPage(name) {
-  renderSidebar(null);
+  renderDirectory(null);
   const pages = {
     privacy: ['Privacy', `<p>Every tool on KitGully runs entirely inside your browser. Text you paste and files you open are processed on your device and are never uploaded to a server.</p><p>The LaTeX Editor downloads the free TeX programs and any LaTeX packages your document needs from packages.siglum.org (the Siglum project&#39;s server) the first time they are needed, then keeps them in your browser. Like any download, that server sees your IP address and which packages are requested. Your documents themselves are never sent.</p><h2>What is stored</h2><p>Your recently used tools, favorites and theme choice are saved in your browser's local storage so they survive a reload. Clear your site data to remove them.</p><h2>Network access</h2><p>No tool sends your data anywhere, with one exception you trigger yourself: the HTTP Client sends the request you build to the address you type.</p><h2>Open-source libraries</h2><p>The PDF tools use <b>pdf-lib</b> (MIT licence) and Mozilla's <b>pdf.js</b> (Apache 2.0 licence). Both are stored with the site in the <code>vendor</code> folder and run in your browser.</p>`],
     contact: ['Contact & Feedback', `<p>Thanks for using KitGully! Found a bug, have feedback, or want a new tool added? Reach out anytime.</p>
@@ -423,7 +495,7 @@ function renderPage(name) {
   setCrumbs(`<a href="#/">Home</a><span class="sep"></span><span>${title}</span>`);
   view.innerHTML = `<h1 class="page-title">${title}</h1><div class="page-text">${body}</div>`;
   view.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { document.documentElement.classList.toggle('dark', b.dataset.theme === 'dark'); store.set('theme', b.dataset.theme); toast('Theme: ' + b.dataset.theme); });
-  const ch = $('#clearHist'); if (ch) ch.onclick = () => { recent = []; favs = []; store.set('recent', []); store.set('favs', []); toast('Cleared'); };
+  const ch = $('#clearHist'); if (ch) ch.onclick = () => { recent = []; favs = []; store.set('recent', []); store.set('favs', []);  toast('Cleared'); };
   const wd = $('#winDl'); if (wd) wd.onclick = () => downloadWindowsApp(wd, $('#winSt'));
   const ce = $('#cpEmail'); if (ce) ce.onclick = () => U.copy('sriramraghava89@gmail.com');
   const fbSend = $('#fbSend');
@@ -445,7 +517,7 @@ function renderTool(slug) {
   const t = TB.get(slug);
   if (!t) { view.innerHTML = `<div class="empty">Tool not found. <a href="#/" style="text-decoration:underline">Go home</a></div>`; return; }
   const c = CATS.find(x => x.id === t.cat);
-  renderSidebar(t.cat);
+  renderDirectory(t.cat);
   document.documentElement.style.setProperty('--cat', c.color);
   setMeta(`${t.name} | Free, No Upload | KitGully`, `${t.desc} Runs 100% in your browser — free, no sign-up, and your files never leave your device.`);
   setCrumbs(`<a href="#/">Home</a><span class="sep"></span><a href="#/c/${c.id}">${c.name}</a><span class="sep"></span><span>${U.esc(t.name)}</span>`);
@@ -460,6 +532,7 @@ function renderTool(slug) {
     ${related.length ? `<div class="sec-h"><h2>Related tools</h2></div><div class="related">${related.map(pcard).join('')}</div>` : ''}`;
   $('#favBtn').onclick = () => {
     favs = favs.includes(slug) ? favs.filter(s => s !== slug) : [slug, ...favs]; store.set('favs', favs);
+
     const on = favs.includes(slug); $('#favBtn').classList.toggle('on', on); $('#favBtn').lastChild.textContent = on ? 'Saved' : 'Favorite';
   };
   const body = $('#toolBody');
@@ -574,18 +647,22 @@ function renderReference(t, el) {
 /* ---------- router ---------- */
 function route() {
   showMenu(false);
+  if ($('#paletteBg').classList.contains('open')) closePalette();
   if (cleanup) { try { cleanup(); } catch {} cleanup = null; }
   /* hash routes (#/t/x) inside the app; real paths (/t/x/) when arriving from search engines or the sitemap */
   const h = location.hash.replace(/^#/, '') || (location.pathname.match(/^\/(t|c)\/[^/]+/) || [])[0] || '/';
   const [, a, b] = h.split('/');
+  document.body.classList.toggle('kg-home', !a || a==='all');
   if (a === 't') renderTool(b);
   else if (a === 'c') renderCategory(b);
+  else if (a === 'playground') renderPlayground();
   else if (a === 'recent') renderList('Recent', recent, 'Tools you open will show up here.');
   else if (a === 'favorites') renderList('Favorites', favs, 'Press “Favorite” on any tool to save it here.');
   else if (['privacy', 'contact', 'settings', 'terms', 'credits', 'apps'].includes(a)) renderPage(a);
-  else renderHome();
+  else renderHome(a==='all');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',getComputedStyle(document.body).backgroundColor);
   const fs = $('#footSlot'); if (fs && !fs.innerHTML) fs.innerHTML = siteFooter();
-  window.scrollTo(0, 0);
+  window.scrollTo({top:0,behavior:'instant'});
   if (pendingScroll) { const id = pendingScroll; pendingScroll = null; setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 0); }
 }
 let pendingScroll = null;
@@ -595,7 +672,19 @@ document.addEventListener('click', e => {
 window.addEventListener('hashchange', route);
 
 /* ---------- chrome ---------- */
-$('#themeBtn').onclick = () => { const d = document.documentElement.classList.toggle('dark'); store.set('theme', d ? 'dark' : 'light'); };
+function labelThemeButton(){
+  const next=document.documentElement.classList.contains('dark')?'light':'dark';
+  const button=$('#themeBtn');
+  button.title='Switch to '+next+' mode';
+  button.setAttribute('aria-label',button.title);
+}
+labelThemeButton();
+new MutationObserver(labelThemeButton).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+$('#themeBtn').onclick = () => {
+  const dark = document.documentElement.classList.toggle('dark');
+  store.set('theme', dark ? 'dark' : 'light');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',getComputedStyle(document.body).backgroundColor);
+};
 
 let sel = 0, pres = [];
 function renderPalette() {
@@ -606,16 +695,29 @@ function renderPalette() {
   $('#pList').innerHTML = pres.map((t, i) => `<li class="${i === sel ? 'sel' : ''}" data-i="${i}"><span class="ticon" style="--c:${catOf(t.cat).color}">${ico(t.icon)}</span>${U.esc(t.name)}<small>${U.esc(t.desc)}</small></li>`).join('') || '<li>No results</li>';
   $('#pList .sel')?.scrollIntoView({ block: 'nearest' });
 }
-function openPalette() { showMenu(false); $('#paletteBg').classList.add('open'); $('#pInput').value = ''; sel = 0; renderPalette(); $('#pInput').focus(); }
-function closePalette() { $('#paletteBg').classList.remove('open'); }
+let lastFocus;
+function openPalette() { lastFocus = document.activeElement; showMenu(false); $('#app').inert = true; $('#paletteBg').classList.add('open'); $('#pInput').value = ''; sel = 0; renderPalette(); $('#pInput').focus(); }
+function closePalette() { $('#app').inert = false; lastFocus?.focus({preventScroll:true}); $('#paletteBg').classList.remove('open'); }
 const go = t => { closePalette(); location.hash = '#/t/' + t.slug; };
 $('#openPalette').onclick = openPalette;
 $('#paletteBg').onclick = e => { if (e.target.id === 'paletteBg') closePalette(); };
 $('#pInput').oninput = () => { sel = 0; renderPalette(); };
 $('#pList').onclick = e => { const li = e.target.closest('li[data-i]'); if (li) go(pres[+li.dataset.i]); };
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); return; }
+  if (document.querySelector('dialog[open]')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    const search=$('#homeQ');
+    if(search && !$('#paletteBg').classList.contains('open')) {
+      showMenu(false);
+      search.focus({preventScroll:true});
+      search.select();
+      search.scrollIntoView({block:'center'});
+    } else openPalette();
+    return;
+  }
   if (!$('#paletteBg').classList.contains('open')) return;
+  if (e.key === 'Tab') { e.preventDefault(); $('#pInput').focus(); }
   if (e.key === 'Escape') closePalette();
   else if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, pres.length - 1); renderPalette(); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); renderPalette(); }

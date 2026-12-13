@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KitGully | 1,000 Free Online Tools, No Upload</title>
 <meta name="description" content="1,000 free online tools for PDF, images, text, data, developers, media and more. Everything runs in your browser: no sign-up, and your files never leave your device.">
-<meta name="theme-color" content="#101017">
+<meta name="theme-color" content="#090b15">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="KitGully">
@@ -13,38 +13,53 @@
 <meta property="og:description" content="PDF, image, text, data, developer and media tools that run right in your browser. Free, no sign-up, and your files never leave your device.">
 <meta property="og:url" content="https://kitgully.pages.dev/">
 <meta name="twitter:card" content="summary">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<link rel="preload" href="css/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/bold-redesign.css">
+<link rel="stylesheet" href="css/kit-picker.css">
+<link rel="stylesheet" href="css/studio.css">
 <script src="js/theme-init.js"></script>
 </head>
 <body>
+<a class="kg-skip" href="#kgMain">Skip to tools</a>
 <div class="app" id="app">
-  <header class="topnav">
-    <div class="tn-in">
-      <a href="#/" class="logo notranslate" aria-label="KitGully home"><span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M10 13h4"/></svg></span><span>Kit<b>Gully</b></span></a>
-      <button class="browse" id="browse" aria-controls="catNav" aria-expanded="false">All tools <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6l5 5 5-5"/></svg></button>
-      <button class="tn-search" id="openPalette" aria-label="Search tools"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Search tools…</span><span class="kbd notranslate">Ctrl K</span></button>
-      <div class="tn-acts">
-        <a class="icon-btn" href="#/recent" data-route title="Recent"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Recent</span></a>
-        <a class="icon-btn" href="#/favorites" data-route title="Favorites"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg><span>Favorites</span></a>
-        <a class="icon-btn get-app" href="#/apps" data-route title="Get the app" aria-label="Get the app"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Get the app</span></a>
-        <button class="icon-btn" id="themeBtn" aria-label="Light / dark theme" title="Light / dark theme"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  <header class="kg-top">
+    <div class="kg-bar">
+      <a class="kg-brand notranslate" href="#/" aria-label="KitGully home">
+        <svg viewBox="0 0 44 44" aria-hidden="true"><g transform="rotate(-7 22 22)">
+          <path d="M15 14V9q0-4 4-4h6q4 0 4 4v5" stroke="currentColor" fill="none" stroke-width="4"/>
+          <rect fill="#bdbeff" x="2" y="11" width="40" height="30" rx="8"/>
+          <path fill="#1b1a16" d="M14 17h5.5v7l6-7H32l-8 8.5 8.3 9.5h-7L19.5 28v7H14Z"/>
+        </g></svg>KitGully
+      </a>
+      <button id="browse" aria-expanded="false" aria-controls="kitNav"><span>All tools</span><svg class="kg-chevron" aria-hidden="true" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
+      <nav class="kg-nav" aria-label="My tools">
+        <a href="#/favorites"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2L3 9.6l6.2-.9Z"/></svg>Favorites</a>
+        <a href="#/recent"><svg viewBox="0 0 24 24"><path d="M3.5 8a9 9 0 1 1 0 8M3 3v5h5M12 7v5l3 2"/></svg>Recent</a>
+      </nav>
+      <div class="kg-utilities">
+        <button id="openPalette" aria-label="Search tools" title="Search tools (Ctrl K)"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/></svg></button>
+        <button id="themeBtn" aria-label="Switch theme" title="Light / dark theme">
+          <svg class="kg-moon" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg>
+          <svg class="kg-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg>
+        </button>
+        <a class="get-app" href="#/apps"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>Get the app</a>
       </div>
+      <nav id="kitNav" hidden aria-label="Tool directory">
+        <div class="kg-menuhead"><span>Browse by category</span><button id="kgClose" aria-label="Close menu">×</button></div>
+        <div id="catNav"></div>
+        <div class="kg-menufoot"><a href="#/favorites">Favorites</a><a href="#/recent">Recent</a><a href="#/playground">Playground</a><a href="#/settings">Settings</a><a class="get-app" href="#/apps">Get the app</a></div>
+      </nav>
     </div>
-    <nav class="catbar" hidden><div class="cb-in" id="catNav"></div></nav>
   </header>
-
-  <main class="main">
+  <main class="main" id="kgMain" tabindex="-1">
     <div class="crumbbar"><div class="crumbs" id="crumbs"></div></div>
     <div class="content" id="view"></div>
   </main>
   <div id="footSlot"></div>
 </div>
 
-<div class="palette-bg" id="paletteBg"><div class="palette"><input id="pInput" placeholder="Search tools…" autocomplete="off"><ul id="pList"></ul></div></div>
+<div class="palette-bg" id="paletteBg"><div class="palette" role="dialog" aria-label="Tool search" aria-modal="true"><input aria-label="Search all tools" id="pInput" placeholder="Search tools…" autocomplete="off"><ul id="pList"></ul></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="js/lib.js"></script>
@@ -86,6 +101,7 @@
 <script src="js/tools-sci-ref.js"></script>
 <script src="js/tools-flagship-science.js"></script>
 <script src="js/tools-flagship-apps.js"></script>
+<script src="js/kit-picker.js"></script>
 <script src="js/app.js"></script>
 
 </body>
