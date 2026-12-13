@@ -876,3 +876,18 @@ html.in-app .get-app{display:none!important}
 @media (max-width:600px){.ivp-g3{grid-template-columns:repeat(2,minmax(0,1fr))}.ivp-g2{grid-template-columns:1fr}.ivp-item{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"d d d" "q u p" "ds t a" "c c b"}.ivp-in{flex-wrap:wrap}}
 .ivp-body>.btn,.ivp-body>label.btn{align-self:flex-start}
 @media (max-width:1000px){.ivp-bar{position:static}}
+
+/* ---------- form assistant, workflow builder ---------- */
+.as-h{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:28px 0 8px}#toolBody>.as-h:first-child{margin-top:0}
+.inp.as-txt{width:100%;height:auto;padding:12px;line-height:1.5;resize:vertical}
+.as-gap{margin-top:14px;align-items:flex-end}#toolBody>.as-gap:first-child{margin-top:0}.as-gap .note{margin:0;align-self:center}
+.as-item,.wf-list li:not(.note){margin-top:12px;padding:16px;border-radius:14px;background:var(--sunken);border:1px solid var(--line-soft)}
+.as-item>.row,.wf-list .row{align-items:flex-end}
+.as-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.as-name{font-weight:600;flex:1;max-width:320px}.as-n{width:104px}
+.as-pick{position:relative}.as-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.as-pick:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+.as-out{display:flex;align-items:center;gap:16px;margin-top:14px;font-size:14px;line-height:1.5;color:var(--ink-2)}.as-out>div{flex:1;min-width:0}
+.as-out img{width:72px;max-height:92px;object-fit:contain;border-radius:8px;background:#fff}.as-ok{color:var(--ok)}
+.as-who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;margin:12px 0}.as-row{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px}.as-row .field{flex:1 1 170px}.as-who~.check{display:flex;margin-top:10px}
+.wf-list{padding:0;margin:0;list-style:none}.wf-list .bad{border-color:var(--bad)}
+@media(max-width:760px){.as-who{grid-template-columns:minmax(0,1fr)}.as-out{flex-wrap:wrap}.as-n{width:76px}}

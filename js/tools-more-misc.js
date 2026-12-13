@@ -25,21 +25,12 @@ async function textPdf(text, title) {
 }
 
 /* ---------- Compress image to a target size ---------- */
-const scaled = (c, k) => { const o = document.createElement('canvas'); o.width = Math.max(1, Math.round(c.width * k)); o.height = Math.max(1, Math.round(c.height * k)); const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, o.width, o.height); return o; };
 TB.imgTool({ name: 'Compress Image to Target Size (KB)', desc: 'Shrink a JPG or WebP photo to exactly under 20, 50, 100 or 200 KB for exam forms and uploads', pop: 2, suffix: '-compressed', format: false, multiple: true, action: 'Download',
   options: [num('Target size (KB)', 'kb', 100, { min: 5, max: 5000, width: 120 }), sel('Output format', 'fmt', 'jpg', [['jpg', 'JPG (best for photos and forms)'], ['webp', 'WebP (smaller)']]), { id: 'bg', label: 'Background for transparent images', type: 'color', value: '#ffffff' }],
   outFmt: v => v.fmt,
   async process(c, v) {
-    const target = Math.max(5, v.kb) * 1024, enc = TB.img.encode, f = v.fmt === 'webp' ? 'webp' : 'jpg'; let best = null;
-    for (let s = 1, n = 0; n < 16; n++, s *= 0.87) {
-      const cv = s === 1 ? c : scaled(c, s); if (cv.width < 24 || cv.height < 24) break;
-      if ((await enc(cv, f, { q: 4, bg: v.bg })).size > target) continue;
-      let lo = 4, hi = 96;
-      for (let i = 0; i < 8; i++) { const mid = Math.round((lo + hi) / 2); if ((await enc(cv, f, { q: mid, bg: v.bg })).size <= target) lo = mid; else hi = mid - 1; if (lo >= hi) break; }
-      const score = lo / 100 * Math.sqrt(s); if (!best || score > best.score) best = { cv, q: lo, score };
-      if (lo >= 45) break;
-    }
-    if (best) { v.q = best.q; return { canvas: best.cv }; }
+    const best = await TB.img.toSize(c, Math.max(5, v.kb) * 1024, v.fmt, { bg: v.bg });
+    if (best) { v.q = best.q; return { canvas: best.canvas }; }
     throw new Error(`Could not get this image under ${v.kb} KB. Try a larger target.`);
   } });
 

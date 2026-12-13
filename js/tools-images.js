@@ -237,6 +237,21 @@ async function encode(c, fmt, v = {}) {
   if (!b || b.type !== MIME[fmt]) throw new Error(`This browser can't save ${fmt.toUpperCase()} images. Choose another format.`);
   return b;
 }
+/* Best-looking JPG or WebP of at most `target` bytes; null when it cannot be done. keepSize: lower the quality only, never the pixels. */
+async function toSize(c, target, fmt = 'jpg', { bg, keepSize } = {}) {
+  let best = null;
+  for (let s = 1, n = 0; n < 16; n++, s *= 0.87) {
+    const cv = s === 1 ? c : resize(c, c.width * s, c.height * s), size = async q => (await encode(cv, fmt, { q, bg })).size;
+    if (s !== 1 && (cv.width < 24 || cv.height < 24)) break;
+    if (await size(4) > target) { if (keepSize) return null; continue; }
+    let lo = 4, hi = 96;
+    for (let i = 0; i < 8 && lo < hi; i++) { const mid = Math.ceil((lo + hi) / 2); if (await size(mid) <= target) lo = mid; else hi = mid - 1; }
+    const score = lo / 100 * Math.sqrt(s); if (!best || score > best.score) best = { canvas: cv, q: lo, score };
+    if (lo >= 45 || keepSize) break;
+  }
+  return best && { ...best, blob: await encode(best.canvas, fmt, { q: best.q, bg }) };
+}
+TB.img.toSize = toSize;
 TB.img.encode = encode; TB.img.gifEncode = gifEncode; TB.img.quantize = quantize;
 const srcFmt = it => /jpe?g/.test(it.type) ? 'jpg' : /webp/.test(it.type) ? 'webp' : 'png';
 const blobBytes = async b => new Uint8Array(await b.arrayBuffer());

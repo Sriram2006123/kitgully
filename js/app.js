@@ -6,11 +6,11 @@ const view = $('#view');
 
 const CATS = [
   { id: 'images', name: 'Images', color: 'var(--blue)', icon: 'image', blurb: 'Compress, resize, crop, convert and edit images. Your files never leave your device.', glyph: '▣',
-    feat: ['image-compressor', 'image-resizer', 'crop-image'],
-    pop: ['compress-image-to-target-size-kb', 'passport-photo-maker', 'image-converter', 'remove-background-color', 'social-media-image-resizer', 'meme-generator', 'add-watermark-to-image', 'image-color-picker', 'gif-maker', 'adjust-image'] },
+    feat: ['ai-background-remover', 'image-compressor', 'image-resizer'],
+    pop: ['crop-image', 'compress-image-to-target-size-kb', 'passport-photo-maker', 'image-converter', 'remove-background-color', 'social-media-image-resizer', 'meme-generator', 'add-watermark-to-image', 'image-color-picker', 'gif-maker', 'adjust-image'] },
   { id: 'pdf', name: 'PDF', color: 'var(--coral)', icon: 'pdf', blurb: 'Merge, split, convert, sign and edit PDFs. Your files never leave your device.', glyph: '¶',
     feat: ['merge-pdf', 'split-pdf', 'sign-pdf'],
-    pop: ['word-to-pdf', 'powerpoint-to-pdf', 'excel-to-pdf', 'compress-pdf', 'pdf-to-images', 'images-to-pdf', 'rotate-pdf', 'organize-pdf', 'pdf-to-text'] },
+    pop: ['pdf-to-target-size', 'word-to-pdf', 'powerpoint-to-pdf', 'excel-to-pdf', 'compress-pdf', 'pdf-to-images', 'images-to-pdf', 'rotate-pdf', 'organize-pdf', 'pdf-to-text'] },
   { id: 'data', name: 'Data', color: 'var(--acid)', icon: 'db', blurb: 'Convert, clean and chart CSV, Excel, JSON and XML right in your browser.', glyph: '▤', feat: ['csv-to-json', 'excel-to-csv', 'chart-maker'], pop: ['json-to-csv', 'csv-to-excel', 'csv-viewer', 'pivot-table-generator', 'xml-to-json', 'csv-remove-duplicates', 'csv-merger', 'csv-to-markdown-table'] },
   { id: 'developer', name: 'Developer', color: 'var(--lavender)', icon: 'braces', blurb: 'Formatters, encoders, decoders, generators and references.', glyph: '{}',
     feat: ['regex-tester', 'diff-checker', 'jwt-decoder'],
@@ -19,7 +19,7 @@ const CATS = [
     feat: ['word-counter', 'case-converter', 'markdown-preview'],
     pop: ['character-counter', 'remove-duplicate-lines', 'sort-lines', 'find-and-replace', 'lorem-ipsum-generator', 'fancy-text-generator', 'number-to-words', 'readability-score'] },
   { id: 'design', name: 'Design', color: 'var(--pink)', icon: 'palette', blurb: 'Colour palettes, gradients, CSS generators and SVG makers for designers and developers.', glyph: '◐', feat: ['color-palette-generator', 'css-gradient-generator', 'box-shadow-generator'], pop: ['color-converter', 'svg-optimizer', 'glassmorphism-generator', 'tailwind-color-scale-generator', 'css-animation-generator', 'color-blindness-simulator', 'mesh-gradient-generator', 'aspect-ratio-calculator'] },
-  { id: 'files', name: 'Files', color: 'var(--orange)', icon: 'file', blurb: 'Zip, unzip, rename, split, compare and inspect files. Your files never leave your device.', glyph: '▢', feat: ['zip-file-creator', 'zip-extractor', 'file-type-detector'], pop: ['batch-file-renamer', 'file-to-base64', 'text-encoding-converter', 'checksum-verifier', 'duplicate-file-finder', 'folder-size-analyzer', 'file-splitter', 'tar-extractor'] },
+  { id: 'files', name: 'Files', color: 'var(--orange)', icon: 'file', blurb: 'Zip, unzip, rename, split, compare and inspect files. Your files never leave your device.', glyph: '▢', feat: ['workflow-builder', 'zip-file-creator', 'zip-extractor', 'file-type-detector'], pop: ['batch-file-renamer', 'file-to-base64', 'text-encoding-converter', 'checksum-verifier', 'duplicate-file-finder', 'folder-size-analyzer', 'file-splitter', 'tar-extractor'] },
   { id: 'utilities', name: 'Utilities', color: 'var(--cyan)', icon: 'wrench', blurb: 'Calculators, converters, timers and everyday helpers.', glyph: '±',
     feat: ['unit-converter', 'age-calculator', 'stopwatch'],
     pop: ['land-area-converter-india', 'length-converter', 'week-number-calculator', 'percentage-calculator', 'date-difference-calculator', 'time-zone-converter', 'bmi-calculator', 'random-number-generator', 'countdown-timer', 'tip-calculator', 'scientific-calculator'] },
@@ -29,7 +29,7 @@ const CATS = [
     feat: ['password-generator', 'password-strength-checker', 'text-encryption'],
     pop: ['passphrase-generator', 'file-encryption', 'vigenere-cipher', 'password-entropy-calculator', 'credit-card-validator', 'exif-viewer', 'pin-generator', 'string-obfuscator'] },
   { id: 'media', name: 'Media', color: 'var(--teal)', icon: 'play', blurb: 'Record your screen, voice or webcam, edit audio and make GIFs from video.', glyph: '▶', feat: ['screen-recorder', 'audio-trimmer', 'video-to-gif'], pop: ['voice-recorder', 'audio-converter', 'video-trimmer', 'video-to-audio', 'speech-to-text', 'microphone-test', 'online-metronome', 'guitar-tuner'] },
-  { id: 'student', name: 'Student', color: 'var(--sky)', icon: 'grad', blurb: 'CGPA calculator, CGPA to percentage, target CGPA, attendance and marks.', glyph: 'G', feat: ['cgpa-calculator', 'cgpa-to-percentage-converter', 'target-cgpa-calculator'], pop: ['sgpa-calculator', 'final-grade-calculator', 'attendance-calculator', 'percentage-to-cgpa-converter', 'marks-percentage-calculator'] },
+  { id: 'student', name: 'Student', color: 'var(--sky)', icon: 'grad', blurb: 'CGPA calculator, CGPA to percentage, target CGPA, attendance and marks.', glyph: 'G', feat: ['application-form-assistant', 'cgpa-calculator', 'cgpa-to-percentage-converter', 'target-cgpa-calculator'], pop: ['sgpa-calculator', 'final-grade-calculator', 'attendance-calculator', 'percentage-to-cgpa-converter', 'marks-percentage-calculator'] },
   { id: 'science', name: 'Science', color: 'var(--acid)', icon: 'cube', blurb: 'Physics, electronics, chemistry and engineering solvers, graphing and reference tables.', glyph: 'Σ',
     feat: ['graphing-calculator', 'ohms-law-calculator', 'periodic-table'],
     pop: ['ideal-gas-law-calculator', 'kinetic-energy-calculator', 'molarity-calculator', 'led-resistor-calculator', 'projectile-range-calculator', 'density-calculator', 'scientific-calculator'] },
@@ -432,7 +432,7 @@ async function downloadWindowsApp(btn, st) {
 function renderPage(name) {
   renderDirectory(null);
   const pages = {
-    privacy: ['Privacy', `<p>Every tool on KitGully runs entirely inside your browser. Text you paste and files you open are processed on your device and are never uploaded to a server.</p><p>The LaTeX Editor downloads the free TeX programs and any LaTeX packages your document needs from packages.siglum.org (the Siglum project&#39;s server) the first time they are needed, then keeps them in your browser. Like any download, that server sees your IP address and which packages are requested. Your documents themselves are never sent.</p><h2>What is stored</h2><p>Your recently used tools, favorites and theme choice are saved in your browser's local storage so they survive a reload. Clear your site data to remove them.</p><h2>Network access</h2><p>No tool sends your data anywhere, with one exception you trigger yourself: the HTTP Client sends the request you build to the address you type.</p><h2>Open-source libraries</h2><p>The PDF tools use <b>pdf-lib</b> (MIT licence) and Mozilla's <b>pdf.js</b> (Apache 2.0 licence). Both are stored with the site in the <code>vendor</code> folder and run in your browser.</p>`],
+    privacy: ['Privacy', `<p>Every tool on KitGully runs entirely inside your browser. Text you paste and files you open are processed on your device and are never uploaded to a server.</p><p>The LaTeX Editor downloads the free TeX programs and any LaTeX packages your document needs from packages.siglum.org (the Siglum project&#39;s server) the first time they are needed, then keeps them in your browser. Like any download, that server sees your IP address and which packages are requested. Your documents themselves are never sent.</p><p>The AI Background Remover (also a Workflow Builder step) downloads its engine from cdn.jsdelivr.net and its model from huggingface.co the first time you use it, then keeps the model in your browser. Those servers see your IP address, but never your photo.</p><h2>What is stored</h2><p>Your recently used tools, favorites and theme choice are saved in your browser's local storage so they survive a reload. Workflows you save are kept there too, and so are your Application Form Assistant details, but only if you tick the box to remember them. Clear your site data to remove them.</p><h2>Network access</h2><p>No tool sends your data anywhere, with one exception you trigger yourself: the HTTP Client sends the request you build to the address you type.</p><h2>Open-source libraries</h2><p>The PDF tools use <b>pdf-lib</b> (MIT licence) and Mozilla's <b>pdf.js</b> (Apache 2.0 licence). Both are stored with the site in the <code>vendor</code> folder and run in your browser.</p>`],
     contact: ['Contact & Feedback', `<p>Thanks for using KitGully! Found a bug, have feedback, or want a new tool added? Reach out anytime.</p>
       <h2>Email</h2>
       <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 20px">
@@ -483,6 +483,8 @@ function renderPage(name) {
       <tr><td><a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener">PDF.js</a> by Mozilla</td><td>Reading and showing PDFs</td><td>Apache 2.0</td></tr>
       <tr><td>PDF.js extras: Adobe CMaps, Foxit and Liberation fonts, ICC profile, JBIG2, OpenJPEG, QCMS, QuickJS</td><td>PDF fonts, colours and images</td><td>BSD-3-Clause, BSD, GPL-2.0 with font exception, CC0, MIT, Apache 2.0</td></tr>
       <tr><td><a href="https://tesseract.projectnaptha.com" target="_blank" rel="noopener">Tesseract.js</a></td><td>OCR (reading text from images)</td><td>Apache 2.0</td></tr>
+      <tr><td><a href="https://onnxruntime.ai" target="_blank" rel="noopener">ONNX Runtime Web</a></td><td>AI Background Remover: runs the model in the browser</td><td>MIT</td></tr>
+      <tr><td><a href="https://huggingface.co/onnx-community/ormbg-ONNX" target="_blank" rel="noopener">ormbg</a> and <a href="https://huggingface.co/Xenova/modnet" target="_blank" rel="noopener">MODNet</a></td><td>AI Background Remover: the models that find the subject</td><td>Apache 2.0</td></tr>
       <tr><td><a href="https://github.com/alexcorvi/heic2any" target="_blank" rel="noopener">heic2any</a> (with libheif and libde265)</td><td>Opening iPhone HEIC photos</td><td>MIT (libheif and libde265: LGPL-3.0, used unmodified)</td></tr>
       <tr><td><a href="https://fonts.google.com/specimen/Plus+Jakarta+Sans" target="_blank" rel="noopener">Plus Jakarta Sans</a> and <a href="https://fonts.google.com/specimen/JetBrains+Mono" target="_blank" rel="noopener">JetBrains Mono</a></td><td>Lettering</td><td>SIL Open Font License 1.1</td></tr>
       </tbody></table></div>
@@ -561,7 +563,7 @@ function readOpts(t, el) {
   });
   return o;
 }
-TB.optHTML = optHTML; TB.readOpts = readOpts;
+TB.optHTML = optHTML; TB.readOpts = readOpts; TB.store = store;
 
 function renderTransform(t, el) {
   const out = t.html ? '<div class="io out"></div>' : `<textarea class="io out ${t.wrap ? 'wrap' : ''}" readonly spellcheck="false"></textarea>`;

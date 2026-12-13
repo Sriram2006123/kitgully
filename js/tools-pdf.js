@@ -417,6 +417,63 @@ pdfTool({ name: 'Compress PDF', desc: 'Make a PDF smaller, losslessly or by reco
     return { bytes: out, note: `${U.fmtBytes(before)} → ${U.fmtBytes(out.length)} (${pct.toFixed(0)}% smaller).${mode === 'lossless' ? '' : ' Pages were turned into images, so text can no longer be selected or searched.'} Download started.` };
   } });
 
+/* ---------- compress to a target size ---------- */
+/* Shrinks the JPEG photos inside a PDF and leaves text alone. Returns null when there are none it can safely change. */
+async function shrinkPhotos(bytes, side, q) {
+  const { PDFName, PDFRawStream, PDFArray, PDFNumber } = await pdfLib(), d = await openLib(bytes), N = s => PDFName.of(s); let n = 0;
+  for (const [ref, o] of d.context.enumerateIndirectObjects()) {
+    if (!(o instanceof PDFRawStream) || o.dict.get(N('Subtype')) !== N('Image')) continue;
+    let f = o.dict.lookup(N('Filter')); if (f instanceof PDFArray && f.size() === 1) f = f.lookup(0);
+    if (f !== N('DCTDecode') || o.dict.has(N('Decode')) || o.dict.has(N('Mask'))) continue;
+    const cs = o.dict.lookup(N('ColorSpace')), icc = cs instanceof PDFArray && cs.lookup(0) === N('ICCBased') ? cs.lookup(1) : null, comps = icc && icc.dict && icc.dict.lookup(N('N'));
+    if (cs !== N('DeviceRGB') && cs !== N('DeviceGray') && !(comps instanceof PDFNumber && comps.asNumber() !== 4)) continue;
+    let bmp; try { bmp = await createImageBitmap(new Blob([o.contents], { type: 'image/jpeg' })); } catch { continue; }
+    const k = Math.min(1, side / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k));
+    const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close();
+    const jpg = new Uint8Array(await (await U.canvasBlob(cv, 'image/jpeg', q)).arrayBuffer()); if (jpg.length >= o.contents.length) continue;
+    const dict = o.dict.clone(d.context); dict.delete(N('DecodeParms'));
+    for (const [key, v] of [['Width', cv.width], ['Height', cv.height], ['BitsPerComponent', 8], ['ColorSpace', 'DeviceRGB'], ['Filter', 'DCTDecode'], ['Length', jpg.length]]) dict.set(N(key), d.context.obj(v));
+    d.context.assign(ref, PDFRawStream.of(dict, jpg)); n++;
+  }
+  return n ? d.save({ useObjectStreams: true }) : null;
+}
+const SCANS = [[200, 0.8], [170, 0.75], [150, 0.7], [130, 0.65], [110, 0.6], [96, 0.55], [84, 0.5], [72, 0.45], [60, 0.4], [50, 0.35], [40, 0.3], [32, 0.25]];
+/* Gets a PDF to at most `max` bytes with the least damage: tidy up, then shrink photos, then turn pages into images. */
+async function toSize(bytes, max, { gray = false, note = () => {} } = {}) {
+  if (bytes.length <= max && !gray) return { bytes, how: 'same' };
+  let least = Infinity, textLeast = Infinity;
+  if (!gray) {
+    note('Trying to keep the text…');
+    const tidy = await (await openLib(bytes)).save({ useObjectStreams: true }); if (tidy.length <= max) return { bytes: tidy, how: 'tidy' }; textLeast = tidy.length;
+    for (const [side, q] of [[3000, 0.92], [2400, 0.86], [2000, 0.8], [1600, 0.7], [1200, 0.6], [900, 0.5], [700, 0.4]]) { const b = await shrinkPhotos(bytes, side, q); if (!b) break; if (b.length <= max) return { bytes: b, how: 'photos' }; textLeast = Math.min(textLeast, b.length); }
+  }
+  const doc = await openJs(bytes);
+  try {
+    const { PDFDocument } = await pdfLib(), total = doc.numPages;
+    const page = async (i, [dpi, q]) => new Uint8Array(await (await U.canvasBlob(await renderPage(doc, i, dpi / 72, { gray }), 'image/jpeg', q)).arrayBuffer());
+    /* guess the setting from up to 4 pages, so a long PDF isn't redrawn 12 times */
+    const sample = [...new Set([0, 1, 2, 3].map(k => Math.floor(k * (total - 1) / 3)))]; let s = 0;
+    for (; s < SCANS.length - 1; s++) { note(`Finding the best quality (${s + 1})…`); let sum = 0; for (const i of sample) sum += (await page(i, SCANS[s])).length; if (sum / sample.length * total + 900 * total <= max) break; }
+    for (; s < SCANS.length; s++) {
+      const d = await PDFDocument.create();
+      for (let i = 0; i < total; i++) { note(`Compressing page ${i + 1} of ${total}…`); const { width, height } = (await doc.getPage(i + 1)).getViewport({ scale: 1 }); d.addPage([width, height]).drawImage(await d.embedJpg(await page(i, SCANS[s])), { x: 0, y: 0, width, height }); }
+      const out = await d.save({ useObjectStreams: true }); if (out.length <= max) return { bytes: out, how: 'scan', dpi: SCANS[s][0] };
+      least = Math.min(least, out.length);
+    }
+    throw new Error(`The smallest readable version is ${U.fmtBytes(Math.min(least, textLeast))}. Use a bigger limit${gray || textLeast < least ? '' : ', turn on black and white'}${total > 1 ? ', or split the PDF first' : ''}.`);
+  } finally { closeJs(doc); }
+}
+TB.pdf.toSize = toSize;
+TB.pdf.HOW = { same: 'It was already small enough, so nothing was changed.', tidy: 'Nothing visible changed and text stays selectable.', photos: 'Only the photos inside were reduced. Text stays sharp and selectable.', scan: 'Pages became images to fit, so text can no longer be selected. Check that it is still readable.' };
+pdfTool({ name: 'PDF to Target Size', desc: 'Compress a PDF to under an exact KB or MB limit for forms and uploads', icon: 'pdf', pop: 3, action: 'Compress to this size', suffix: '-compressed', tags: ['PDF', 'COMPRESS'], needsJs: false,
+  options: [{ id: 'n', label: 'Maximum size', type: 'number', value: 500, min: 1, step: 'any', width: 110 }, { id: 'u', label: 'Unit', type: 'select', value: 'KB', options: ['KB', 'MB'] }, { id: 'gray', label: 'Black and white (smaller)', type: 'check', value: false }],
+  async run(ctx) {
+    const o = ctx.opts(); if (!(o.n > 0)) throw new Error('Type the maximum size, for example 200 KB');
+    /* 1 KB = 1000 bytes here: a file that passes this also passes sites that count 1024 */
+    const r = await toSize(ctx.bytes, o.n * (o.u === 'MB' ? 1e6 : 1e3), { gray: o.gray, note: ctx.note });
+    return { bytes: r.bytes, note: `${U.fmtBytes(ctx.bytes.length)} → ${U.fmtBytes(r.bytes.length)}, under your ${o.n} ${o.u} limit. ${TB.pdf.HOW[r.how]} Download started.` };
+  } });
+
 pdfTool({ name: 'Grayscale PDF', desc: 'Convert a color PDF to black and white', icon: 'contrast', pop: 35, action: 'Convert to grayscale', suffix: '-grayscale',
   options: [{ id: 'dpi', label: 'Quality', type: 'select', value: '150', options: [['100', 'Screen (100 DPI)'], ['150', 'Standard (150 DPI)'], ['300', 'Print (300 DPI)']] }],
   async run(ctx) { const out = await rasterize(ctx, { dpi: +ctx.opts().dpi, q: 0.85, gray: true }); return { bytes: out, note: `Converted ${ctx.jsDoc.numPages} pages · ${U.fmtBytes(out.length)}. Pages are now images, so text is not selectable.` }; } });

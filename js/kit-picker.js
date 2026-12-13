@@ -7,12 +7,13 @@
     const all = regex => files.every(file => regex.test(file.name));
     const tools = [];
     if (all(/\.pdf$/i)) {
-      if (!many) tools.push('compress-pdf', 'split-pdf', 'organize-pdf', 'pdf-to-text');
+      if (!many) tools.push('compress-pdf', 'pdf-to-target-size', 'split-pdf', 'organize-pdf', 'pdf-to-text');
       tools.push('merge-pdf');
     } else if (all(/\.(png|jpe?g|webp|gif|bmp|avif)$/i)) {
       tools.push('image-compressor', 'image-resizer', 'image-converter');
       if (files.every(file => file.type.startsWith('image/'))) tools.push('images-to-pdf');
       if (!many) tools.push('crop-image');
+      tools.push('ai-background-remover');
     } else if (!many && all(/\.(wav|mp3|ogg|m4a|flac|aac|opus|webm|mp4|mov)$/i)) {
       tools.push('audio-converter', 'audio-trimmer', 'volume-booster');
     } else if (all(/\.(txt|md|csv|json|log|html|xml|sql)$/i)) {
